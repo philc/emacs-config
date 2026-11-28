@@ -28,6 +28,9 @@
    (ui . "#a98a78") ; Borders, line numbers, and other UI that should recede.
    (comment . "#7d6658")
    (fg . "#54433a")
+   ;; Buffer names in the header line. It's a burnt orange, dark enough to read on the header's
+   ;; gray.
+   (title . "#944500")
    ;; Muted colors, the terminal's normal ANSI colors.
    (red . "#c77b8b")
    (orange . "#bc5c00")

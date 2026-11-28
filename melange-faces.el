@@ -75,6 +75,10 @@
      `(mode-line-inactive ((t (:box (:line-width 1 :color ,.bg-float) :background ,.bg-float
                                     :foreground ,.ui))))
      `(mode-line-emphasis ((t (:weight bold))))
+     ;; The buffer name, at the left of each window's header line (see init.el).
+     `(powerline-active-buffer-id ((t (:inherit mode-line :foreground ,.title :weight bold))))
+     `(powerline-inactive-buffer-id
+       ((t (:inherit mode-line-inactive :foreground ,.title :weight bold))))
      `(header-line ((t (:background ,.bg-float :foreground ,.fg))))
      `(tab-bar ((t (:inherit mode-line :foreground ,.ui :background ,.bg))))
      `(tab-bar-tab ((t (:inherit tab-bar :foreground ,.fg :background ,.bg-tab))))
