@@ -740,7 +740,8 @@ history are now wrong, so clear it."
   (let ((inhibit-read-only t)
         (dr--quiet t)
         (was-in (<= (car region) (point) (1- (cdr region))))
-        (beg (car region)))
+        (beg (car region))
+        (cid (get-text-property (car region) 'dr-block)))
     (when reply-id
       (save-excursion
         (goto-char beg)
@@ -748,7 +749,11 @@ history are now wrong, so clear it."
         (when (equal (get-text-property (point) 'dr-header) reply-id)
           (setq beg (point)))))
     (if dr/file-mode
-        (dr--file-delete beg (cdr region))
+        (progn
+          (dr--file-delete beg (cdr region))
+          ;; With its whole block gone, the comment's line no longer has a comment below it.
+          (unless (dr--block-region cid)
+            (dr--set-anchor cid nil)))
       (delete-region beg (cdr region)))
     ;; Back to the line before, as when cancelling an `o' in vim.
     (when was-in
@@ -1639,9 +1644,14 @@ nil for an orphan."
 
 (defun dr--remove-all-file ()
   "Delete every comment from this file buffer, their anchors, and the marks of hidden comments."
-  (pcase-dolist (`(,cid ,beg ,end) (reverse (dr--blocks)))
-    (dr--file-delete beg end)
-    (dr--set-anchor cid nil))
+  (pcase-dolist (`(,_ ,beg ,end) (reverse (dr--blocks)))
+    (dr--file-delete beg end))
+  ;; Every anchor, not only those of the blocks deleted, in case one outlived its block. Its guard
+  ;; would refuse a revert which joins its line with the next.
+  (let ((pos (point-min)))
+    (while (setq pos (text-property-not-all pos (point-max) 'dr-anchor nil))
+      (let ((cid (get-text-property pos 'dr-anchor)))
+        (dr--set-anchor cid nil))))
   (when dr--hidden
     (maphash (lambda (_ overlay) (delete-overlay overlay)) dr--hidden)
     (clrhash dr--hidden)))

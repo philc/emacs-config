@@ -1023,6 +1023,18 @@ it runs git several times.")
     (revert-buffer t t t)
     (should (equal (dr-test/buffer-text) "[[hi\n]]zero\none\nthree\n"))))
 
+(ert-deftest dr-test/dropped-file-comment-leaves-no-anchor ()
+  (dr-test/with-file "c.txt" "one\ntwo\n"
+    (dr-test/comment-on "^two" "hi")
+    ;; A comment left blank is dropped.
+    (dr-test/goto "^one")
+    (dr/comment)
+    (dr-test/keys "<escape>")
+    ;; Its line can be joined with the next.
+    (dr-test/goto "^one")
+    (dr-test/keys "J")
+    (should (equal (dr-test/buffer-text) "one two\n[[hi\n]]"))))
+
 (ert-deftest dr-test/comment-on-a-files-last-line ()
   (dr-test/with-file "c.txt" "one\ntwo"
     (dr-test/comment-on "^two" "hi")
