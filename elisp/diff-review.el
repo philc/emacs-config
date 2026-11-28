@@ -83,7 +83,8 @@
 ;; A comment in .git/review.json looks like:
 ;;   {"id": "3f2a9c1e", "kind": "line", "commit": "<hash>", "subject": "link-hints: add ...",
 ;;    "patch_id": "<patch-id>", "file": "content_scripts/link_hints.js", "side": "new",
-;;    "line": 142, "code": "    const text = el.innerText.trim();", "comment": "Use textContent...",
+;;    "line": 142, "anchor_text": "    const text = el.innerText.trim();",
+;;    "body": "Use textContent...",
 ;;    "thread": [{"author": "claude", "text": "Done in a1b2c3d."},
 ;;               {"id": "9e8d7c6b", "author": "you", "text": "Thanks. Also..."}],
 ;;    "resolved": true}
@@ -94,8 +95,8 @@
 ;;
 ;; A comment on a file's text has "kind" "text", and no commit:
 ;;   {"id": "5b1e0d2a", "kind": "text", "file": "docs/plan.md", "line": 12,
-;;    "code": "the line's text", "context": "the lines above\nthe line's text",
-;;    "head": "<hash>", "dirty": true, "comment": "...", "thread": [...], "resolved": false,
+;;    "anchor_text": "the line's text", "context": "the lines above\nthe line's text",
+;;    "head": "<hash>", "dirty": true, "body": "...", "thread": [...], "resolved": false,
 ;;    "hidden": true}
 ;; "hidden" is there when I've hidden the thread (see "Hidden comments" below). "head" is the
 ;; commit HEAD was at when I made the comment, and "dirty" is there when the file differed from
@@ -383,7 +384,7 @@ commit's comments if its line can't be found. ORPHAN is non-nil in that case."
            (candidates (and file
                             (seq-filter (lambda (l)
                                           (and (equal (plist-get l :side) .side)
-                                               (equal (plist-get l :code) .code)))
+                                               (equal (plist-get l :code) .anchor_text)))
                                         (dr--file-lines file))))
            (line (seq-reduce (lambda (best l)
                                (if (or (null best)
@@ -498,7 +499,7 @@ fenced code blocks are left alone. This is for Claude's replies, whose paragraph
     (let ((cid .id))
       (puthash cid (cons cid nil) dr--units)
       (apply #'concat
-             (apply #'propertize (concat .comment "\n") (dr--props cid))
+             (apply #'propertize (concat .body "\n") (dr--props cid))
              (mapcar (lambda (entry) (dr--entry-text cid entry)) .thread)))))
 
 (defun dr--entry-text (cid entry)
@@ -791,7 +792,7 @@ and so is a blank comment, unless it has a thread."
           (when keep
             (setq comment (if reply-id
                               (dr--set-reply comment reply-id (unless blank text))
-                            (setf (alist-get 'comment comment) (if blank "" text))
+                            (setf (alist-get 'body comment) (if blank "" text))
                             comment))
             ;; When a comment is deleted, this keeps it, so that undo can bring it back.
             (puthash cid comment dr--comments))
@@ -908,11 +909,11 @@ it has a thread, reply to it. On a thread, reply to it."
                                       (kind . "text")
                                       (file . ,dr--file)
                                       (line . ,(plist-get anchor :line))
-                                      (code . ,(plist-get anchor :code)))
+                                      (anchor_text . ,(plist-get anchor :code)))
                                     (dr--file-context (plist-get anchor :line)
                                                       (plist-get anchor :code))
                                     (dr--file-version)
-                                    '((comment . "")))
+                                    '((body . "")))
                           (let ((info (dr--commit-at-point)))
                             `((id . ,id)
                               (kind . ,(plist-get anchor :kind))
@@ -922,8 +923,8 @@ it has a thread, reply to it. On a thread, reply to it."
                               (file . ,(plist-get anchor :file))
                               (side . ,(plist-get anchor :side))
                               (line . ,(plist-get anchor :line))
-                              (code . ,(plist-get anchor :code))
-                              (comment . ""))))))
+                              (anchor_text . ,(plist-get anchor :code))
+                              (body . ""))))))
           (puthash id comment dr--comments)
           (puthash id (cons id nil) dr--units)
           (puthash id (cons (plist-get anchor :section) dr--bar) dr--placements)
@@ -1532,7 +1533,7 @@ file, as an orphan, if there's no such line. EOF is non-nil when that line is th
 and has no newline."
   (let-alist comment
     (let ((case-fold-search nil)
-          (regexp (concat "^" (regexp-quote (or .code "")) "$"))
+          (regexp (concat "^" (regexp-quote (or .anchor_text "")) "$"))
           (line 1)
           (from (point-min))
           (done nil)
@@ -1682,7 +1683,7 @@ about after the file changes."
   (let ((text (dr--text-without-comments)))
     (with-temp-buffer
       (insert text)
-      (when-let* ((excerpt (dr--text-excerpt `((line . ,line) (code . ,code)))))
+      (when-let* ((excerpt (dr--text-excerpt `((line . ,line) (anchor_text . ,code)))))
         `((context . ,(cdr excerpt)))))))
 
 (defun dr--file-anchor-at-point ()
@@ -1779,7 +1780,7 @@ may have moved it."
                  (code (buffer-substring-no-properties bol (line-end-position)))
                  (comment (gethash cid dr--comments)))
             (unless (and (equal line (alist-get 'line comment))
-                         (equal code (alist-get 'code comment)))
+                         (equal code (alist-get 'anchor_text comment)))
               (push (list cid line code) changes))))))
     (when changes
       (let ((store (dr--read-store)))
@@ -1787,7 +1788,7 @@ may have moved it."
           (when-let* ((index (seq-position store cid (lambda (c id) (equal (alist-get 'id c) id)))))
             (let ((comment (copy-alist (nth index store))))
               (setf (alist-get 'line comment) line)
-              (setf (alist-get 'code comment) code)
+              (setf (alist-get 'anchor_text comment) code)
               (setf (nth index store) comment)
               (puthash cid comment dr--comments))))
         (dr--write-store store)))))
@@ -2041,7 +2042,7 @@ there."
   (let-alist comment
     (let ((target (seq-reduce (lambda (best l)
                                 (if (and (equal (plist-get l :side) .side)
-                                         (equal (substring (plist-get l :text) 1) .code)
+                                         (equal (substring (plist-get l :text) 1) .anchor_text)
                                          (or (null best)
                                              (< (abs (- (plist-get l :line) .line))
                                                 (abs (- (plist-get best :line) .line)))))

@@ -390,7 +390,7 @@ it runs git several times.")
 
 (defun dr-test/store ()
   "The saved comments, as (KIND FILE LINE COMMENT)."
-  (mapcar (lambda (c) (let-alist c (list .kind .file .line .comment)))
+  (mapcar (lambda (c) (let-alist c (list .kind .file .line .body)))
           (dr--read-store)))
 
 (defun dr-test/line ()
@@ -403,7 +403,7 @@ it runs git several times.")
     (dr-test/keys "o first SPC line RET second <escape>")
     (should (equal (dr-test/store) '(("line" "a.txt" 2 "first line\nsecond"))))
     (let-alist (car (dr--read-store))
-      (should (equal (list .side .code .subject) '("new" "TWO" "change: edit a and b")))
+      (should (equal (list .side .anchor_text .subject) '("new" "TWO" "change: edit a and b")))
       (should (equal .commit (magit-rev-parse "HEAD"))))
     ;; The comment is inside the hunk, so the hunk's commands treat it as part of the hunk.
     (should (eq (oref (magit-current-section) type) 'hunk))
@@ -411,7 +411,7 @@ it runs git several times.")
     (dr-test/goto "^-two")
     (dr-test/keys "o gone <escape>")
     (let-alist (cadr (dr--read-store))
-      (should (equal (list .side .line .code) '("old" 2 "two"))))
+      (should (equal (list .side .line .anchor_text) '("old" 2 "two"))))
     (should (string-prefix-p
              "modified   a.txt\n@@ -1,5 +1,6 @@\n one\n-two\n[[gone\n]]+TWO\n[[first line\nsecond\n]] three"
              (dr-test/text)))))
@@ -757,7 +757,7 @@ it runs git several times.")
     ;; With a thread, they go to its last reply.
     (dr--write-store
      (mapcar (lambda (c)
-               (when (equal (alist-get 'comment c) "first")
+               (when (equal (alist-get 'body c) "first")
                  (setf (alist-get 'thread c) '(((author . "claude") (text . "Fixed."))
                                                ((author . "you") (text . "ok"))
                                                ((author . "claude") (text . "Fixed again.")))))
@@ -779,7 +779,7 @@ it runs git several times.")
     (should (equal (dr-test/line) "second"))))
 
 (defun dr-test/comment-with (text)
-  (seq-find (lambda (c) (string-prefix-p text (alist-get 'comment c))) (dr--read-store)))
+  (seq-find (lambda (c) (string-prefix-p text (alist-get 'body c))) (dr--read-store)))
 
 (defun dr-test/pos (regexp)
   (save-excursion (dr-test/goto regexp) (point)))
@@ -833,7 +833,7 @@ it runs git several times.")
     (dr-test/goto "^ three")
     (dr-test/keys "o new SPC one <escape>")
     (let-alist (dr-test/comment-with "new one")
-      (should (equal (list .commit .file .line .code) (list (magit-rev-parse "HEAD") "a.txt" 3 "three"))))
+      (should (equal (list .commit .file .line .anchor_text) (list (magit-rev-parse "HEAD") "a.txt" 3 "three"))))
     (magit-refresh)
     (should (dr-test/pos "^new one"))
     ;; RET opens the commit at the comment, in another window, keeping the focus here.
@@ -917,7 +917,7 @@ it runs git several times.")
     (should-not (buffer-modified-p))
     ;; Now the file has an uncommitted edit.
     (dr-test/comment-on "^one" "hey")
-    (should (alist-get 'dirty (seq-find (lambda (c) (equal (alist-get 'comment c) "hey"))
+    (should (alist-get 'dirty (seq-find (lambda (c) (equal (alist-get 'body c) "hey"))
                                         (dr--read-store))))
     ;; The comment shows when the file is opened again.
     (kill-buffer)
@@ -1123,7 +1123,7 @@ it runs git several times.")
     (should (equal (alist-get 'context (car (dr--read-store))) "one\ntwo"))
     ;; Claude rewrites the line, and updates the comment to stay below it.
     (dr-test/write "c.txt" "one\n2\nthree\n")
-    (dr--write-store (list (append '((line . 2) (code . "2")) (car (dr--read-store)))))
+    (dr--write-store (list (append '((line . 2) (anchor_text . "2")) (car (dr--read-store)))))
     (dr/show-review)
     (switch-to-buffer (get-buffer (format "magit-review: %s" (file-name-nondirectory
                                                               (directory-file-name repo)))))
@@ -1138,9 +1138,9 @@ it runs git several times.")
     ;; the line's text changed.
     (util/replace-region-with-command-output "sed s/two/TWO/")
     (should (equal (dr-test/buffer-text) "one\nTWO  \n[[hi\n]]three\n"))
-    (should (equal (alist-get 'code (car (dr--read-store))) "TWO  "))
+    (should (equal (alist-get 'anchor_text (car (dr--read-store))) "TWO  "))
     ;; So does deleting trailing whitespace before saving.
     (add-hook 'before-save-hook #'delete-trailing-whitespace nil t)
     (save-buffer)
     (should (equal (dr-test/buffer-text) "one\nTWO\n[[hi\n]]three\n"))
-    (should (equal (alist-get 'code (car (dr--read-store))) "TWO"))))
+    (should (equal (alist-get 'anchor_text (car (dr--read-store))) "TWO"))))
