@@ -1117,6 +1117,20 @@ it runs git several times.")
       (should (equal (dr-test/line) "two")))
     (kill-buffer)))
 
+(ert-deftest dr-test/review-buffer-shows-the-commented-text ()
+  (dr-test/with-file "c.txt" "one\ntwo\nthree\n"
+    (dr-test/comment-on "^two" "hi")
+    (should (equal (alist-get 'context (car (dr--read-store))) "one\ntwo"))
+    ;; Claude rewrites the line, and updates the comment to stay below it.
+    (dr-test/write "c.txt" "one\n2\nthree\n")
+    (dr--write-store (list (append '((line . 2) (code . "2")) (car (dr--read-store)))))
+    (dr/show-review)
+    (switch-to-buffer (get-buffer (format "magit-review: %s" (file-name-nondirectory
+                                                              (directory-file-name repo)))))
+    (should (string-search "c.txt\none\ntwo\n\nhi\n"
+                           (buffer-substring-no-properties (point-min) (point-max))))
+    (kill-buffer)))
+
 (ert-deftest dr-test/formatting-a-file-with-comments ()
   (dr-test/with-file "c.txt" "one\ntwo  \nthree\n"
     (dr-test/comment-on "^two" "hi")

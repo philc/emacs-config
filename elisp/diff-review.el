@@ -94,11 +94,15 @@
 ;;
 ;; A comment on a file's text has "kind" "text", and no commit:
 ;;   {"id": "5b1e0d2a", "kind": "text", "file": "docs/plan.md", "line": 12,
-;;    "code": "the line's text", "head": "<hash>", "dirty": true, "comment": "...",
-;;    "thread": [...], "resolved": false, "hidden": true}
+;;    "code": "the line's text", "context": "the lines above\nthe line's text",
+;;    "head": "<hash>", "dirty": true, "comment": "...", "thread": [...], "resolved": false,
+;;    "hidden": true}
 ;; "hidden" is there when I've hidden the thread (see "Hidden comments" below). "head" is the
 ;; commit HEAD was at when I made the comment, and "dirty" is there when the file differed from
-;; it, so that the comment can be read later against the file it was about.
+;; it, so that the comment can be read later against the file it was about. "context" is the
+;; commented line and the few lines above it, as they were when I made the comment. The review
+;; buffer shows them above the comment, so that the comment can be read against the text it was
+;; about after Claude or I change it.
 (provide 'diff-review)
 (require 'cl-lib)
 (require 'seq)
@@ -905,6 +909,8 @@ it has a thread, reply to it. On a thread, reply to it."
                                       (file . ,dr--file)
                                       (line . ,(plist-get anchor :line))
                                       (code . ,(plist-get anchor :code)))
+                                    (dr--file-context (plist-get anchor :line)
+                                                      (plist-get anchor :code))
                                     (dr--file-version)
                                     '((comment . "")))
                           (let ((info (dr--commit-at-point)))
@@ -1669,6 +1675,16 @@ it was about."
                      (magit-git-string "status" "--porcelain" "--" dr--file))
                  '((dirty . t))))))
 
+(defun dr--file-context (line code)
+  "The lines above and including the commented LINE, whose text is CODE, as alist fields:
+`context', the excerpt the review buffer shows. So that the comment can show the text it was
+about after the file changes."
+  (let ((text (dr--text-without-comments)))
+    (with-temp-buffer
+      (insert text)
+      (when-let* ((excerpt (dr--text-excerpt `((line . ,line) (code . ,code)))))
+        `((context . ,(cdr excerpt)))))))
+
 (defun dr--file-anchor-at-point ()
   "What a comment opened at point in a file buffer is about, as a plist like that of
 `dr--anchor-at-point': the line at point."
@@ -2153,6 +2169,16 @@ the diff go last."
                       (point))))
         (cons (line-number-at-pos end) (buffer-substring-no-properties start end))))))
 
+(defun dr--saved-excerpt (comment)
+  "Like `dr--text-excerpt', but with the lines text COMMENT was made on, when it saved them, so
+that the excerpt shows what the comment was about even after the file changed."
+  (let ((excerpt (dr--text-excerpt comment))
+        (context (alist-get 'context comment)))
+    (if context
+        ;; Sorted by where the line is now, or was, if it's gone.
+        (cons (or (car excerpt) (alist-get 'line comment)) context)
+      excerpt)))
+
 (defun dr--insert-review-text (comments add-place)
   "Insert a section with the COMMENTS on files' text, by file, each after an excerpt of the lines
 above it in the file as it is now. Call ADD-PLACE with where each comment goes."
@@ -2167,7 +2193,7 @@ above it in the file as it is now. Call ADD-PLACE with where each comment goes."
                (excerpts (with-temp-buffer
                            (when (file-exists-p path)
                              (insert-file-contents path))
-                           (mapcar (lambda (c) (cons c (dr--text-excerpt c))) mine)))
+                           (mapcar (lambda (c) (cons c (dr--saved-excerpt c))) mine)))
                (orphans (seq-remove #'cdr excerpts)))
           (magit-insert-section file-section
             (file file)
