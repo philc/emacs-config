@@ -85,8 +85,8 @@
 ;;    "patch_id": "<patch-id>", "file": "content_scripts/link_hints.js", "side": "new",
 ;;    "line": 142, "anchor_text": "    const text = el.innerText.trim();",
 ;;    "body": "Use textContent...",
-;;    "thread": [{"author": "claude", "text": "Done in a1b2c3d."},
-;;               {"id": "9e8d7c6b", "author": "you", "text": "Thanks. Also..."}],
+;;    "thread": [{"author": "claude", "body": "Done in a1b2c3d."},
+;;               {"id": "9e8d7c6b", "author": "you", "body": "Thanks. Also..."}],
 ;;    "resolved": true}
 ;; "kind" is "line", "file", or "commit". "side" is "new" for an added or context line, whose "line"
 ;; is in the commit's version of the file, and "old" for a removed line, whose "line" is in the
@@ -513,8 +513,8 @@ reply. Mine are editable, and Claude's aren't."
               (if (and mine .id)
                   (progn
                     (puthash .id (cons cid .id) dr--units)
-                    (apply #'propertize (concat .text "\n") (dr--props .id)))
-                (dr--linkify (dr--fixed cid (concat (if mine .text (dr--wrap .text)) "\n")
+                    (apply #'propertize (concat .body "\n") (dr--props .id)))
+                (dr--linkify (dr--fixed cid (concat (if mine .body (dr--wrap .body)) "\n")
                                         (if mine 'dr/comment 'dr/reply))))))))
 
 (defun dr--region (unit)
@@ -769,8 +769,8 @@ resolved thread."
   (let* ((thread (copy-tree (alist-get 'thread comment)))
          (entry (seq-find (lambda (e) (equal (alist-get 'id e) reply-id)) thread)))
     (cond ((null text) (setq thread (delq entry thread)))
-          (entry (setf (alist-get 'text entry) text))
-          (t (setq thread (append thread `(((id . ,reply-id) (author . "you") (text . ,text)))))))
+          (entry (setf (alist-get 'body entry) text))
+          (t (setq thread (append thread `(((id . ,reply-id) (author . "you") (body . ,text)))))))
     (setf (alist-get 'thread comment nil t) thread)
     (when text
       (setf (alist-get 'resolved comment nil t) nil))
