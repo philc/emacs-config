@@ -1662,33 +1662,6 @@
     (call-process-region (point-min) (point-max) "jq" t (buffer-name) t ".")))
 
 ;;
-;; Java
-;;
-(add-hook 'java-mode-hook (lambda () (setq c-basic-offset 2)))
-
-;; TODO(philc): It would be nice to parameterize this further and combine it with
-;; go-save-and-compile-fn.
-(defun java-save-and-compile-fn (command-name)
-  "Returns a function for the purpose of binding to a key which saves the current buffer and then
-   runs the given command in the root of the go project."
-  (let ((command-name command-name))
-    #'(lambda ()
-        (interactive)
-        (save-buffer)
-        (message command-name)
-        (util/without-confirmation
-         (lambda ()
-           (compile (concat "cd " (locate-dominating-file (buffer-file-name) "build.xml")
-                            " && " command-name)))))))
-
-
-(define-leader-keys 'java-mode-map
-  ;; ant -find searches up the directory tree and finds the closest build file.
-  "cc" (java-save-and-compile-fn "ant debug -silent")
-  "cn" 'next-error
-  "cp" 'previous-error)
-
-;;
 ;; Javascript and Javascript REPL configuration.
 ;;
 
