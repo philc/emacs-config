@@ -410,16 +410,13 @@
                       (funcall open-file-fn ξfpath)
                       (goto-char 1)
                       (forward-line (1- ξline-num)))
-                  (progn
-                    (when (y-or-n-p (format "file doesn't exist: 「%s」. Create?" ξfpath))
-                      (funcall open-file-fn ξfpath))))))
+                  (user-error "File doesn't exist: %s" (expand-file-name ξfpath)))))
           (progn
             (if (file-exists-p ξpath)
                 (funcall open-file-fn ξpath)
               (if (file-exists-p (concat ξpath ".el"))
                   (funcall open-file-fn (concat ξpath ".el"))
-                (when (y-or-n-p (format "file doesn't exist: 「%s」. Create?" ξpath))
-                  (funcall open-file-fn ξpath ))))))))))
+                (user-error "File doesn't exist: %s" (expand-file-name ξpath))))))))))
 
 (defmacro util/with-patch-function (fun-name fun-args fun-body &rest body)
   "Temporarily override the definition of FUN-NAME whilst BODY is executed.
