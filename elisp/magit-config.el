@@ -389,6 +389,13 @@ Date: %ad
 ;; magit-diff.el
 (define-key magit-diff-section-map (kbd "C-k") 'magit-section-backward)
 (define-key magit-diff-section-map (kbd "C-j") 'magit-section-forward)
+;; C-RET visits the file's current version in the worktree, rather than the version in the diff.
+(define-key magit-diff-section-map (kbd "C-<return>") 'my-magit/diff-visit-worktree-file)
+
+;; In a buffer showing a file at some revision, C-RET switches to the worktree's copy. This is an
+;; evil minor-mode binding so that the file's major mode can't shadow it.
+(evil-define-minor-mode-key 'normal 'magit-blob-mode
+  (kbd "C-<return>") 'magit-blob-visit-file)
 
 ;; Instead of removing the whole window, just close the buffer showing a commit's details and
 ;; surface the next buffer in the window.
@@ -615,6 +622,11 @@ commit instead."
    ((magit-section-match 'commit) (show-commit-and-preserve-window))
    ;; Like magit's own magit-diff-visit-file-other-window, which also uses this internal function.
    (t (magit-diff-visit-file--internal nil #'wm/show-buffer-rightward))))
+
+(defun my-magit/diff-visit-worktree-file ()
+  "Like `my-magit/diff-visit-file', but visit the file's current version in the worktree."
+  (interactive)
+  (magit-diff-visit-file--internal t #'wm/show-buffer-rightward))
 
 (add-hook 'git-commit-mode-hook 'init-git-commit-mode)
 (defun init-git-commit-mode ()
