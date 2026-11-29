@@ -373,7 +373,7 @@
             ;; Note for this C-S-I keybinding to work, you must (define-key input-decode-map [?\C-i]
             ;; [C-i]) https://emacs.stackexchange.com/a/221
             (kbd "C-S-I") 'mlm/markdown-create-list-item
-            ;; M-return creates a new list item and enters insert mode.
+            ;; C-return creates a new list item and enters insert mode.
             (kbd "<C-return>") 'mlm/insert-list-item-below))
         '(normal insert)))
 
