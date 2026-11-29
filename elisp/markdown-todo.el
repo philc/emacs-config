@@ -20,6 +20,11 @@
 (defvar mtodo/file "~/Dropbox/notes/tasks/tasks.md"
   "The todo list, which `markdown-todo-mode' is turned on for.")
 
+(defun mtodo/open-file ()
+  "Open the todo list."
+  (interactive)
+  (find-file mtodo/file))
+
 (defvar mtodo/capture-sections
   '((?c . "Civ")
     (?b . "Base")

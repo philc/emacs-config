@@ -564,11 +564,16 @@
         (message "Duration: %.1f ms" (* 1000 duration))))))
 
 (defun util/save-and-call (fn)
-  "Returns an interactive command that saves the current buffer and then calls `fn`."
-  (lambda ()
-    (interactive)
-    (util/save-buffer-if-dirty)
-    (funcall fn)))
+  "Define a command which saves the current buffer and then calls the command FN, and return the
+new command's name. The name lets help and which-key show which command a key runs."
+  (let ((name (intern (format "util/save-and-call:%s" fn))))
+    (defalias name
+      (lambda ()
+        (:documentation (format "%s" fn))
+        (interactive)
+        (util/save-buffer-if-dirty)
+        (call-interactively fn)))
+    name))
 
 ;; I use this when writing make files. The key combination to insert tabs is hard to remember. I
 ;; prefer a named commmand.

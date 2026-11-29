@@ -413,9 +413,14 @@
   "vp" (util/save-and-call 'ws/open-project)
   "vn" (util/save-and-call 'notes/open-file)
   ;; View my task list. "o" is for "org", which it used to be.
-  "vo" (util/save-and-call (lambda () (find-file mtodo/file)))
+  "vo" (util/save-and-call 'mtodo/open-file)
   ;; "View Emacs init.el"
-  "ve" (util/save-and-call (lambda () (find-file "~/.emacs.d/init.el"))))
+  "ve" (util/save-and-call 'open-init-file))
+
+(defun open-init-file ()
+  "Open my init.el."
+  (interactive)
+  (find-file "~/.emacs.d/init.el"))
 
 (defun backward-kill-line (arg)
   "Delete backward (Ctrl-u) as in Bash, and save the contents to the clipboard."
@@ -855,7 +860,7 @@
   ;; overwrites the eval results in the minibuffer.
   "e b" (util/save-and-call 'eval-buffer)
   "e s" (util/save-and-call 'elisp-eval-current-sexp)
-  "e x" (util/save-and-call (lambda () (call-interactively 'eval-defun)))
+  "e x" (util/save-and-call 'eval-defun)
   "e k" 'elisp/erase-messages-buffer
   "e e" 'elisp/view-echo-area-messages-and-scroll)
 
