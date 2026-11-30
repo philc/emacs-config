@@ -1666,7 +1666,7 @@
 ;;
 
 ;; Recognize shell scripts written with Deno as JavaScript files, based on the shebang line.
-(add-to-list 'interpreter-mode-alist '("deno" . js-mode))
+(add-to-list 'interpreter-mode-alist '("deno" . js-ts-mode))
 
 (require 'js-repl)
 (require 'js-editing)
@@ -1674,18 +1674,44 @@
 (setq js-indent-level 2)
 
 (require 'js)
-(util/define-keys js-mode-map
+
+;; Use the tree-sitter mode for JavaScript. It has a more correct syntax highlighter (doesn't fail
+;; on `(v) => /"/`) and it's actively developed, whereas js-mode is in maintenance mode.
+;;
+;; Emacs's own mappings still name js-mode: `auto-mode-alist' opens .js files in javascript-mode, an
+;; alias of js-mode, and `interpreter-mode-alist' opens node scripts in js-mode. Remapping both names
+;; switches those to js-ts-mode too.
+(dolist (mode '(js-mode javascript-mode))
+  (add-to-list 'major-mode-remap-alist (cons mode 'js-ts-mode)))
+;; Install missing grammars without prompting, in var/treesit/ (see no-littering), at the commit
+;; Emacs pins in `treesit-language-source-alist'.
+(setq treesit-auto-install-grammar 'always)
+
+(defun js-ts--keep-template-string-indentation (rules)
+  "Add a rule to js-ts-mode's indent RULES which leaves the lines inside a template string alone.
+Its own rule for that expects the lines' parent to be the template_string, but the grammar which
+Emacs pins puts the text in a string_fragment node, and so it reindented e.g. the elisp in
+mlm-bench.js."
+  (cons (cons 'javascript (cons '((parent-is "string_fragment") no-indent)
+                                (alist-get 'javascript rules)))
+        (assq-delete-all 'javascript (copy-sequence rules))))
+
+(advice-add 'js--treesit-indent-rules :filter-return #'js-ts--keep-template-string-indentation)
+
+;; js-ts-mode doesn't use js-mode-map, so these bindings go in js-base-mode-map, the parent of both
+;; modes' keymaps.
+(util/define-keys js-base-mode-map
                   (kbd "M-r") (util/save-and-call 'js/run-saved-command))
 
-(evil-define-key 'normal js-mode-map
+(evil-define-key 'normal js-base-mode-map
   "gd" 'js/goto-def
   "gh" 'js/goto-def-in-file)
 
-(evil-define-key 'visual js-mode-map
+(evil-define-key 'visual js-base-mode-map
   "gd" 'js/goto-def
   "gh" 'js/goto-def-in-file)
 
-(define-leader-keys 'js-mode-map
+(define-leader-keys 'js-base-mode-map
   "l" 'util/log-word-under-cursor
   "L" 'util/log-word-under-cursor-without-value
   "r" (cons "reload" (make-sparse-keymap))

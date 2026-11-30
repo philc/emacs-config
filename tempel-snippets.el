@@ -8,7 +8,7 @@ fundamental-mode
 (todop "TODO(philc): ")
 (note "NOTE(philc): ")
 
-js-mode
+js-ts-mode
 
 (deb "console.log(\">>> " (s text) "\", " text ");" q)
 (fn "(" p ") => {" n> q n "};")
