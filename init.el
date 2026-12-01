@@ -50,11 +50,14 @@
 (defvar is-org-app (s-contains? "Org.app" (expand-file-name invocation-name invocation-directory))
   "Whether this Emacs is Org.app, which shows my todo list, rather than my code editor.")
 
-;; Make it possible to open files via the command line in this Emacs using `emacsclient`. Don't
-;; start the server in Org.app.
+;; Make it possible to open files via the command line in this Emacs using `emacsclient`. Org.app
+;; runs its own server, named emacs-yak, so that `emacsclient` opens files in the code editor, and
+;; yakstack (~/projects/yakstack) reaches Org.app with `emacsclient -s emacs-yak`.
 (require 'server)
-(if (not (or (server-running-p) is-org-app))
-    (server-start))
+(when is-org-app
+  (setq server-name "emacs-yak"))
+(unless (server-running-p)
+  (server-start))
 
 ;; Make it so that the scratch buffer uses markdown. By default it uses Emacs Lisp mode.
 (setq initial-major-mode 'markdown-lite-mode)
