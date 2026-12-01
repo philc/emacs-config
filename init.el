@@ -1205,7 +1205,7 @@
 ;; starts. eval-and-compile adds the load path when this file is byte-compiled too.
 (eval-and-compile
   (add-to-list 'load-path (expand-file-name "~/projects/yakstack")))
-(require 'yakstack)
+(require 'yak-mode)
 (when is-org-app
   (add-hook 'emacs-startup-hook #'yak/open-file))
 
