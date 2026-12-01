@@ -32,6 +32,11 @@
         (should (equal (ws-test/state) '("alpha" "*a1")))
         (should (equal (substring-no-properties (ws/format-tab-bar))
                        " alpha  beta  misc \n 1 a1 "))
+        ;; The frame can label a workspace other than by its name.
+        (set-frame-parameter nil 'ws-labels '(("beta" . "beta [k3f9]")))
+        (should (equal (substring-no-properties (ws/format-tab-bar))
+                       " alpha  beta [k3f9]  misc \n 1 a1 "))
+        (set-frame-parameter nil 'ws-labels nil)
         ;; Workspaces cycle in name order, landing on the most recently used tab.
         (ws/next-workspace)
         (should (equal (ws-test/state) '("beta" "b1" "*b2")))

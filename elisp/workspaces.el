@@ -194,6 +194,12 @@
   (propertize (format " %s " text)
               'face (if current-p 'tab-bar-tab 'tab-bar-tab-inactive)))
 
+(defun ws/label (name)
+  "Workspace NAME's label on the tab bar. The frame's `ws-labels' parameter, an alist of names to
+   labels, can label a workspace other than by its name. yakstack (~/projects/yakstack) labels a
+   task's workspace with the task's ID, e.g. \"boards [k3f9]\"."
+  (or (alist-get name (frame-parameter nil 'ws-labels) nil nil #'equal) name))
+
 (defun ws/format-tab-bar ()
   "The two rows of the tab bar: the workspaces, then the current workspace's tabs, numbered within
    the workspace. This is the only item in `tab-bar-format'. A newline in the tab bar's text starts
@@ -201,7 +207,7 @@
   (let* ((tabs (ws/tabs))
          (current (ws/current tabs)))
     (concat
-     (mapconcat (lambda (name) (ws/format-item name (equal name current)))
+     (mapconcat (lambda (name) (ws/format-item (ws/label name) (equal name current)))
                 (ws/names tabs)
                 "")
      "\n"
