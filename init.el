@@ -417,6 +417,8 @@
   "vn" (util/save-and-call 'notes/open-file)
   ;; View my task list. "o" is for "org", which it used to be.
   "vo" (util/save-and-call 'mtodo/open-file)
+  ;; View the yak stack.
+  "vy" (util/save-and-call 'yak/open-file)
   ;; "View Emacs init.el"
   "ve" (util/save-and-call 'open-init-file))
 
@@ -1198,6 +1200,14 @@
 ;;
 (require 'markdown-lite-mode)
 (require 'markdown-todo)
+
+;; yak-mode, for the yak stack in yak.md, from ~/projects/yakstack. Org.app opens yak.md when it
+;; starts. eval-and-compile adds the load path when this file is byte-compiled too.
+(eval-and-compile
+  (add-to-list 'load-path (expand-file-name "~/projects/yakstack")))
+(require 'yakstack)
+(when is-org-app
+  (add-hook 'emacs-startup-hook #'yak/open-file))
 
 (defun markdown-format-outline-into-sections ()
   "In a document formatted as an outline of nested lists, convert the top-level list items into
