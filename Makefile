@@ -2,7 +2,7 @@ EMACS ?= /opt/homebrew/bin/emacs
 ELISP_DIR := elisp
 # Elisp files to format and lint. Excludes third-party code (plugins/), and generated or data files
 # (custom.el, tempel-snippets.el).
-ELISP_FILES := init.el early-init.el packages.el tangotango-theme.el \
+ELISP_FILES := init.el early-init.el packages.el themes/tangotango-theme.el \
 	scripts/package-load-path.el \
 	scripts/bench/mlm-bench-measure.el \
 	$(wildcard $(ELISP_DIR)/*.el)

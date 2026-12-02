@@ -43,6 +43,8 @@
 ;;
 ;; Color scheme
 ;;
+(setq custom-theme-directory (expand-file-name "themes/" user-emacs-directory))
+
 (defun reload-theme (&optional appearance)
   "Load the melange theme which matches APPEARANCE, `light' or `dark'.
 APPEARANCE defaults to the system's appearance."
