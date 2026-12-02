@@ -82,7 +82,8 @@
      `(header-line ((t (:background ,.bg-float :foreground ,.fg))))
      `(tab-bar ((t (:inherit mode-line :foreground ,.ui :background ,.bg))))
      `(tab-bar-tab ((t (:inherit tab-bar :foreground ,.fg :background ,.bg-tab))))
-     `(tab-bar-tab-inactive ((t (:inherit tab-bar :foreground ,.comment :background ,.bg-float))))
+     `(tab-bar-tab-inactive ((t (:inherit tab-bar :foreground ,.comment
+                                           :background ,.bg-tab-inactive))))
 
      ;; Search and matching.
      `(isearch ((t (:foreground ,.bg :background ,.orange))))

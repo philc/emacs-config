@@ -19,9 +19,12 @@
    (bg-float . "#e9e1db") ; Slightly darker than bg, for the mode line and minibuffer.
    (bg-line . "#e4dcd5") ; The current line.
    (bg-sel . "#d9d3ce")
-   ;; The current tab. It's darker than bg-sel, which is too close to bg-float, the other tabs'
-   ;; background, to pick out the current one.
+   ;; The current tab. It's darker than bg-sel, which is too close to bg-float to pick out the
+   ;; current tab.
    (bg-tab . "#cbbcae")
+   ;; The other tabs. They have the tab bar's background, so that the current tab is the only block
+   ;; of color on the tab bar.
+   (bg-tab-inactive . "#f1f1f1")
    ;; The selection. It's a warm tan, much darker than the current line, so that it's visible over
    ;; it.
    (bg-region . "#e3c9a8")
