@@ -205,17 +205,22 @@
    the workspace. This is the only item in `tab-bar-format'. A newline in the tab bar's text starts
    a new row."
   (let* ((tabs (ws/tabs))
-         (current (ws/current tabs)))
+         (current (ws/current tabs))
+         ;; Redisplay fills the rest of a row with the face of its last character. Without this,
+         ;; when the last item is the current one, its highlight would run to the frame's edge.
+         (row-end (propertize " " 'face 'tab-bar)))
     (concat
      (mapconcat (lambda (name) (ws/format-item (ws/label name) (equal name current)))
                 (ws/names tabs)
                 "")
+     row-end
      "\n"
      (cl-loop for i in (ws/positions tabs current)
               for n from 1
               for tab = (nth i tabs)
               concat (ws/format-item (format "%d %s" n (alist-get 'name tab))
-                                     (ws/current-tab-p tab))))))
+                                     (ws/current-tab-p tab)))
+     row-end)))
 
 ;;
 ;; The picker.
