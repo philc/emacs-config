@@ -314,22 +314,25 @@
     "SPC" 'mlm/fill-paragraph-or-code-block-comment
     "i" 'mlm/format-buffer
     "0" 'outline-show-all
-    "1" (lambda () (interactive) (mlm/show-level 1))
-    "2" (lambda () (interactive) (mlm/show-level 2))
-    "3" (lambda () (interactive) (mlm/show-level 3))
-    "4" (lambda () (interactive) (mlm/show-level 4))
-    "5" (lambda () (interactive) (mlm/show-level 5))
+    "1" (cons "show level 1" (lambda () (interactive) (mlm/show-level 1)))
+    "2" (cons "show level 2" (lambda () (interactive) (mlm/show-level 2)))
+    "3" (cons "show level 3" (lambda () (interactive) (mlm/show-level 3)))
+    "4" (cons "show level 4" (lambda () (interactive) (mlm/show-level 4)))
+    "5" (cons "show level 5" (lambda () (interactive) (mlm/show-level 5)))
     "l" 'mlm/markdown-create-link
+    ;; This keymap shadows the global "a" (annotate) prefix's label, but not its keys.
+    "a" (cons "annotate / add" (make-sparse-keymap))
     "ad" 'mlm/markdown-insert-date
-    "re" (lambda ()
-           (interactive)
-           (mlm/preview-markdown "gmail"));
-    "rd" (lambda ()
-           (interactive)
-           (mlm/preview-markdown "google-docs"));
-    "rr" (lambda ()
-           (interactive)
-           (mlm/preview-markdown nil t)))
+    "r" (cons "render" (make-sparse-keymap))
+    "re" (cons "render for Gmail" (lambda ()
+                                    (interactive)
+                                    (mlm/preview-markdown "gmail")))
+    "rd" (cons "render for Google Docs" (lambda ()
+                                          (interactive)
+                                          (mlm/preview-markdown "google-docs")))
+    "rr" (cons "preview in browser" (lambda ()
+                                      (interactive)
+                                      (mlm/preview-markdown nil t))))
 
   (evil-define-key 'visual markdown-lite-mode-map
     (kbd "M-b") 'mlm/markdown-bold

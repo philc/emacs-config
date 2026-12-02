@@ -395,8 +395,11 @@
   "i" 'evil-ext/indent-inside-paragraph ; Shortcut to Vim's =ip
   "d" 'projectile-dired
   ;; Buffers without a file, like magit's, fall back to default-directory (the repo root for magit).
-  "D" (lambda () (interactive)
-        (dired (if buffer-file-name (file-name-directory buffer-file-name) default-directory)))
+  "D" (cons "dired here"
+            (lambda () (interactive)
+              (dired (if buffer-file-name (file-name-directory buffer-file-name)
+                       default-directory))))
+  "g" (cons "git" (make-sparse-keymap))
   "gs" (util/save-and-call 'show-git-status-in-left-column)
   "gl" 'magit-log-current
   "gb" 'magit-blame-addition
@@ -409,10 +412,13 @@
   "ah" (cons "hide or show thread" 'dr/toggle-hidden)
   "ax" (cons "delete thread" 'dr/delete-thread)
   "al" (cons "list threads" 'dr/show-review)
+  ;; More "w" keys are bound under "Window manipulation" below.
+  "w" (cons "window" (make-sparse-keymap))
   "wc" 'count-chars-region
   ;; Grep (using the "ag" command) for files in the current directory.
   "s" (util/save-and-call 'ag-project-in-current-window)
   ;; "v" is a mnemonic prefix for "view X".
+  "v" (cons "view" (make-sparse-keymap))
   "vp" (util/save-and-call 'ws/open-project)
   "vn" (util/save-and-call 'notes/open-file)
   ;; View my task list. "o" is for "org", which it used to be.
@@ -460,7 +466,7 @@
   "wn" 'wm/create-new-column
   "wv" 'wm/split-window-horizontally-and-focus
   "wh" 'wm/split-window-vertically-and-focus
-  "wk" (lambda () (interactive) (kill-buffer (current-buffer)))
+  "wk" (cons "kill buffer" (lambda () (interactive) (kill-buffer (current-buffer))))
   "wm" 'wm/toggle-window-maximize
   "wr" 'evil-window-rotate-downwards
   "wR" 'evil-window-rotate-upwards
@@ -863,6 +869,7 @@
   ;; Note that I'm saving the buffer before each eval because otherwise, the buffer gets saved after
   ;; the eval (due to save-when-switching-windows setup) and the output from the buffer save
   ;; overwrites the eval results in the minibuffer.
+  "e" (cons "eval" (make-sparse-keymap))
   "e b" (util/save-and-call 'eval-buffer)
   "e s" (util/save-and-call 'elisp-eval-current-sexp)
   "e x" (util/save-and-call 'eval-defun)
@@ -1346,11 +1353,14 @@
 
 (define-leader-keys 'html-mode-map
   "i" 'format-html-buffer
+  "r" (cons "reload" (make-sparse-keymap))
   "rr" 'reload-active-browser-tab
   "re" (util/save-and-call 'ext-dev/reload-extension-in-browser)
+  "v" (cons "view" (make-sparse-keymap))
   "vv" 'preview-html)
 
 (define-leader-keys 'mustache-mode-map
+  "r" (cons "reload" (make-sparse-keymap))
   "rr" 'reload-active-browser-tab)
 
 (setq browser-app "Google Chrome")
@@ -1426,6 +1436,7 @@
   "i" 'css/format-buffer)
 
 (define-leader-keys '(css-mode-map less-css-mode-map)
+  "r" (cons "reload" (make-sparse-keymap))
   "re" (util/save-and-call 'ext-dev/reload-extension-in-browser)
   "rr" (util/save-and-call 'reload-active-browser-tab))
 
@@ -1440,8 +1451,10 @@
 ;;
 
 (define-leader-keys 'rust-mode-map
-  "cc" (lambda () (interactive) (save-and-compile 'rust-compile))
-  "rr" (lambda () (interactive) (save-and-compile 'rust-run))
+  "c" (cons "compile" (make-sparse-keymap))
+  "cc" (cons "compile" (lambda () (interactive) (save-and-compile 'rust-compile)))
+  "r" (cons "run" (make-sparse-keymap))
+  "rr" (cons "run" (lambda () (interactive) (save-and-compile 'rust-run)))
   "l" 'util/log-word-under-cursor
   "i" 'rust/format-buffer)
 
@@ -1542,26 +1555,30 @@
 (define-leader-keys 'go-mode-map
   "l" 'util/log-word-under-cursor
   ;; "r" is a namespace for run-related commands.
+  "r" (cons "run" (make-sparse-keymap))
   "rr" (go-save-and-compile-fn "go run .") ;; make run
-  ;; Run file.
-  "rf" (lambda ()
-         (interactive)
-         (go-save-and-compile (format "go run \"%s\"" (buffer-file-name))))
+  "rf" (cons "run file"
+             (lambda ()
+               (interactive)
+               (go-save-and-compile (format "go run \"%s\"" (buffer-file-name)))))
   "rb" (go-save-and-compile-fn "make synthetic-benchmark")
   ;; "t" is a namespace for test-related commands.
+  "t" (cons "test" (make-sparse-keymap))
   "tf" 'go-test-file
   "ta" 'go-test-all
   "rw" (go-save-and-compile-fn "make run-web")
-  ;; "c" is a namespace for compile-related commands.
   "i" 'gofmt-ignoring-errors
+  ;; "c" is a namespace for compile-related commands.
+  "c" (cons "compile" (make-sparse-keymap))
   "cn" 'next-error
   "cp" 'previous-error
   "cw" (go-save-and-compile-fn "make web")
   "cb" (go-save-and-compile-fn "make benchmark")
   "cc" (go-save-and-compile-fn "go build ./...") ;; make compile
-  "cf" (lambda ()
-         (interactive)
-         (go-save-and-compile (format "go build \"%s\"" (buffer-file-name))))
+  "cf" (cons "build file"
+             (lambda ()
+               (interactive)
+               (go-save-and-compile (format "go build \"%s\"" (buffer-file-name)))))
   ;; "cc" (go-save-and-compile-fn "go build")
   "ci" 'go-import-add)
 
@@ -1932,8 +1949,10 @@ mlm-bench.js."
 
 (define-leader-keys 'swift-mode-map
   "i" 'swift/format-buffer
-  "rf" (lambda () (interactive) (save-and-compile 'swift/run-file))
-  "cc" (lambda () (interactive) (save-and-compile 'swift/compile)))
+  "r" (cons "run" (make-sparse-keymap))
+  "rf" (cons "run file" (lambda () (interactive) (save-and-compile 'swift/run-file)))
+  "c" (cons "compile" (make-sparse-keymap))
+  "cc" (cons "compile" (lambda () (interactive) (save-and-compile 'swift/compile))))
 
 (defun swift/format-buffer ()
   "Format and replace the current buffer's contents with `swift-format`."

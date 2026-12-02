@@ -604,17 +604,21 @@ but doesn't treat single semicolons as right-hand-side comments."
 
 (define-leader-keys 'clojure-mode-map
   ;; "eap" (lambda () (interactive) (with-nrepl-connection-of-current-buffer 'cider-eval-paragraph))
+  "e" (cons "eval" (make-sparse-keymap))
   "ee" 'clj/show-repl
   "ek" 'clj/clear-repl
   "en" 'clj/restart-repl
   "es" 'clj/eval-sexp
+  "m" (cons "mark" (make-sparse-keymap))
   "mb" 'clj/mark-current-buffer
   "eP" 'clj/pretty-print-last-stack-trace
   ;; "es" 'inf-clojure-eval-last-sexp
   ;; "ex" 'inf-clojure-eval-defun
   "ex" 'clj/eval-defun
   "eb" 'clj/load-buffer
+  "r" (cons "reload" (make-sparse-keymap))
   "rr" 'reload-active-browser-tab
+  "t" (cons "test" (make-sparse-keymap))
   "ta" 'clj/run-all-tests
   "tf" 'clj/run-tests-in-ns
   "tt" 'clj/run-test-at-point
