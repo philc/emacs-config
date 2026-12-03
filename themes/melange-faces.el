@@ -8,8 +8,12 @@
 (defvar melange-faces-minibuffer-background nil
   "The minibuffer's background color, from the melange theme loaded last.")
 
-(defun melange-faces-set (theme palette)
-  "Set THEME's faces from PALETTE, an alist from color names to colors."
+(defun melange-faces-set (theme palette org-app-palette)
+  "Set THEME's faces from PALETTE, an alist from color names to colors.
+In Org.app, the colors in ORG-APP-PALETTE replace PALETTE's, so that Org.app's window looks
+different from the code editor's at a glance."
+  (when (bound-and-true-p is-org-app)
+    (setq palette (append org-app-palette palette)))
   (setq melange-faces-minibuffer-background (alist-get 'bg-float palette))
   (let-alist palette
     (custom-theme-set-faces

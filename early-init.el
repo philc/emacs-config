@@ -40,6 +40,13 @@
 (when (and (fboundp 'tool-bar-mode) tool-bar-mode) (tool-bar-mode -1))
 (when (and (fboundp 'scroll-bar-mode) scroll-bar-mode) (scroll-bar-mode -1))
 
+;; I use two Emacs apps: one for editing files, and one dedicated to my todo list (Org.app, named
+;; for the Org mode file it once was). It's defined here, rather than in init.el, because the themes
+;; give Org.app its own colors.
+(defvar is-org-app
+  (string-search "Org.app" (expand-file-name invocation-name invocation-directory))
+  "Whether this Emacs is Org.app, which shows my todo list, rather than my code editor.")
+
 ;;
 ;; Color scheme
 ;;

@@ -45,11 +45,6 @@
 ;; Elisp files slow, and I don't use it.
 (global-eldoc-mode -1)
 
-;; I use two Emacs apps: one for editing files, and one dedicated to my todo list (Org.app, named
-;; for the Org mode file it once was).
-(defvar is-org-app (s-contains? "Org.app" (expand-file-name invocation-name invocation-directory))
-  "Whether this Emacs is Org.app, which shows my todo list, rather than my code editor.")
-
 ;; Make it possible to open files via the command line in this Emacs using `emacsclient`. Org.app
 ;; runs its own server, named emacs-yak, so that `emacsclient` opens files in the code editor, and
 ;; yakstack (~/projects/yakstack) reaches Org.app with `emacsclient -s emacs-yak`.

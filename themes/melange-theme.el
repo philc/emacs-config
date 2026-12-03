@@ -50,6 +50,13 @@
    (added-word . "#3c4c38")
    (removed . "#3b2a28")
    (removed-highlight . "#42302d")
-   (removed-word . "#553633")))
+   (removed-word . "#553633"))
+ ;; Org.app's colors: cool blue-grays, the opposite temperature from the editor's warm ones.
+ '((bg . "#21262c")
+   (bg-float . "#2b323a")
+   (bg-line . "#323a43")
+   (bg-sel . "#37414c")
+   (bg-tab . "#37414c")
+   (bg-tab-inactive . "#2b323a")))
 
 (provide-theme 'melange)
