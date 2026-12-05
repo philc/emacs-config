@@ -25,16 +25,6 @@
   (interactive)
   (find-file mtodo/file))
 
-(defvar mtodo/capture-sections
-  '((?c . "Civ")
-    (?b . "Base")
-    (?j . "Journal")
-    (?n . "Entertainment")
-    (?m . "Emacs")
-    (?h . "Handbook")
-    (?v . "Vimium"))
-  "The sections which `mtodo/capture' offers, as (KEY . HEADING).")
-
 (defconst mtodo/font-lock-keywords
   `((,mlm/todo-prefix-regexp
      ;; Draw the in progress and waiting markers in the color of the item's "*", so the item's text
@@ -144,12 +134,20 @@ show each section's items, with their children hidden."
     (delete-region beg end)
     (message "Archived to %s" heading)))
 
+(defun mtodo/section-headings ()
+  "The headings of the buffer's \"#\" sections, in order."
+  (save-excursion
+    (save-restriction
+      (widen)
+      (goto-char (point-min))
+      (let (headings)
+        (while (re-search-forward "^# +\\(.*?\\)[ \t]*$" nil t)
+          (push (match-string-no-properties 1) headings))
+        (nreverse headings)))))
+
 (defun mtodo/read-capture-section ()
-  "Prompts for one of `mtodo/capture-sections' by its key, and returns its heading."
-  (let* ((prompt (mapconcat (lambda (s) (format "[%c] %s" (upcase (car s)) (cdr s)))
-                            mtodo/capture-sections "  "))
-         (key (read-char-choice (concat prompt " ") (mapcar #'car mtodo/capture-sections))))
-    (alist-get key mtodo/capture-sections)))
+  "Prompts for one of the buffer's \"#\" sections, and returns its heading."
+  (completing-read "Section: " (mtodo/section-headings) nil t))
 
 (defun mtodo/capture (&optional heading item)
   "Prompts for a section and a new item, and adds the item as the section's first. HEADING and

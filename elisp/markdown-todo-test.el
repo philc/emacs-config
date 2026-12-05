@@ -40,6 +40,12 @@
   (should-error (mtodo-test/at-marker "|# A\n" (lambda () (mtodo/capture "B" "new")))
                 :type 'user-error))
 
+(ert-deftest mtodo-test/section-headings ()
+  "Only \"#\" headings count, in order, without trailing spaces."
+  (with-temp-buffer
+    (insert "# A \n\n* a\n\n## Sub\n\n#tag\n\n# B c\n")
+    (should (equal (mtodo/section-headings) '("A" "B c")))))
+
 (defun mtodo-test/archive (tasks archive)
   "Writes TASKS to a tasks.md and ARCHIVE (unless it's nil) to its tasks_archive.md, in a new
    directory, and archives the item at the \"|\" marker in TASKS. Returns the new contents of both
