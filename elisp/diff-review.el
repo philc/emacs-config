@@ -776,11 +776,19 @@ resolved thread."
       (setf (alist-get 'resolved comment nil t) nil))
     comment))
 
+(defun dr--redo-pending-p ()
+  "Whether the latest change to the buffer was an undo, which redo can still reverse."
+  (let ((changes buffer-undo-list))
+    (while (and (consp changes) (null (car changes)))
+      (setq changes (cdr changes)))
+    (and (consp changes) (gethash changes undo-equiv-table) t)))
+
 (defun dr--save ()
   "Write the comments and replies which have changed to the review file. A blank reply is deleted,
-and so is a blank comment, unless it has a thread."
+and so is a blank comment, unless it has a thread, or undo just emptied it."
   (when dr--dirty
-    (let ((store (dr--read-store)))
+    (let ((store (dr--read-store))
+          (undone nil))
       (dolist (unit dr--dirty)
         (pcase-let* ((`(,cid . ,reply-id) (gethash unit dr--units))
                      (region (dr--region unit))
@@ -792,21 +800,26 @@ and so is a blank comment, unless it has a thread."
                      ;; The file's version may have replies the buffer doesn't show yet.
                      (comment (copy-alist (if index (nth index store) (gethash cid dr--comments))))
                      (keep (or reply-id (not blank) (alist-get 'thread comment))))
-          (when (and blank region (or reply-id (not keep)))
-            (dr--delete-unit region reply-id))
-          (when keep
-            (setq comment (if reply-id
-                              (dr--set-reply comment reply-id (unless blank text))
-                            (setf (alist-get 'body comment) (if blank "" text))
-                            comment))
-            ;; When a comment is deleted, this keeps it, so that undo can bring it back.
-            (puthash cid comment dr--comments))
-          (setq store (cond ((and keep index) (progn (setf (nth index store) comment) store))
-                            (index (append (seq-take store index) (seq-drop store (1+ index))))
-                            (keep (append store (list comment)))
-                            (t store)))))
+          (if (and blank (dr--redo-pending-p))
+              ;; Undo emptied the text. Deleting it would also drop the undo from the history,
+              ;; leaving nothing for redo to restore, so keep it until the next edit. The review
+              ;; file keeps the text until then.
+              (push unit undone)
+            (when (and blank region (or reply-id (not keep)))
+              (dr--delete-unit region reply-id))
+            (when keep
+              (setq comment (if reply-id
+                                (dr--set-reply comment reply-id (unless blank text))
+                              (setf (alist-get 'body comment) (if blank "" text))
+                              comment))
+              ;; When a comment is deleted, this keeps it, so that undo can bring it back.
+              (puthash cid comment dr--comments))
+            (setq store (cond ((and keep index) (progn (setf (nth index store) comment) store))
+                              (index (append (seq-take store index) (seq-drop store (1+ index))))
+                              (keep (append store (list comment)))
+                              (t store))))))
       (dr--write-store store)
-      (setq dr--dirty nil))))
+      (setq dr--dirty undone))))
 
 (defun dr--new-id ()
   (substring (md5 (format "%s %s" (float-time) (random))) 0 8))

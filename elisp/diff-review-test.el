@@ -945,6 +945,20 @@ it runs git several times.")
     (dr-test/keys "u")
     (should (equal (dr-test/buffer-text) "one\n[[hi\n]]two\nthree\nfour\n"))))
 
+(ert-deftest dr-test/redo-restores-a-comment-which-undo-emptied ()
+  (dr-test/with-file "c.txt" "one\ntwo\nthree\n"
+    (dr-test/comment-on "^two" "hi")
+    (dr-test/keys "u")
+    (should (equal (dr-test/buffer-text) "one\ntwo\n[[\n]]three\n"))
+    (should (equal (dr-test/store) '(("text" "c.txt" 2 "hi"))))
+    (dr-test/keys "C-r")
+    (should (equal (dr-test/buffer-text) "one\ntwo\n[[hi\n]]three\n"))
+    (should (equal (dr-test/store) '(("text" "c.txt" 2 "hi"))))
+    ;; An edit after the undo deletes the emptied comment.
+    (dr-test/keys "u k A SPC 1 <escape>")
+    (should (equal (dr-test/buffer-text) "one\ntwo 1\nthree\n"))
+    (should-not (dr-test/store))))
+
 (ert-deftest dr-test/undo-history-adjusts-for-comments ()
   (with-temp-buffer
     (buffer-enable-undo)
