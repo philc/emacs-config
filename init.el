@@ -943,36 +943,28 @@
 ;; which is an unacceptable delay.
 (setq projectile-enable-caching t)
 
-(defun restart-projectile-find-file-hook ()
-  (remove-hook 'post-command-hook 'restart-projectile-find-file-hook)
-  (let ((query previous-projectile-input))
-    (makunbound 'previous-projectile-input)
-    (projectile-find-file-with-initial-value query)))
-
-(defun projectile-find-file-with-initial-value (initial-val)
-  "Useful to call after reloading the project cache while the find file dialog still open."
-  (interactive)
-  (let ((file (projectile-completing-read "Find file: "
-                                          (projectile-current-project-files)
-                                          :initial-input initial-val)))
-    (find-file (expand-file-name file (projectile-project-root)))
-    (run-hooks 'projectile-find-file-hook)))
-
 ;; Bind "M-r" when the find-files minibuffer is open to refresh Projectile's cache. This is a common
 ;; need when you open a find files dialog and realize a newly added file is not there due to a stale
 ;; cache.
 ;; NOTE(philc): This binds M-r in every minibuffer, replacing minibuffer-local-map's own M-r
-;; (previous-matching-history-element). Also, minor note: for some reason, typing this keybinding
-;; recursively fails with "Error in post-command hook..."
-(define-key minibuffer-local-map (kbd "M-r")
-            (lambda ()
-              (interactive)
-              (setq previous-projectile-input (minibuffer-contents))
-              (projectile-invalidate-cache nil)
-              ;; Reference for running code after `my-minibuffer-keyboard-quit`:
-              ;; http://stackoverflow.com/q/21000540/46237
-              (add-hook 'post-command-hook 'restart-projectile-find-file-hook)
-              (my-minibuffer-keyboard-quit)))
+;; (previous-matching-history-element).
+(defun projectile-refresh-minibuffer-files ()
+  "Rebuilds the project's file cache, and swaps the new file list into the open minibuffer, keeping
+  its input."
+  (interactive)
+  (projectile-invalidate-cache nil)
+  (let ((files (projectile-current-project-files))
+        (old-table minibuffer-completion-table))
+    (setq-local minibuffer-completion-table
+                (lambda (string pred action)
+                  ;; Keep the old table's metadata, such as its completion category.
+                  (if (eq action 'metadata)
+                      (when (functionp old-table) (funcall old-table string pred action))
+                    (complete-with-action action files string pred)))))
+  ;; Vertico recomputes its candidates only when the input changes, and t never equals the input.
+  (setq vertico--input t))
+
+(define-key minibuffer-local-map (kbd "M-r") 'projectile-refresh-minibuffer-files)
 
 ;; Tab-bar-mode (built into Emacs)
 ;; I use two levels of tabs: a workspace per project, and a tab per task within it. Each tab is a
