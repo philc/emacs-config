@@ -81,10 +81,30 @@
         (-first (lambda (r) (string-match r name))
                 extra-ephemeral-window-regexps-to-close))))
 
+(defun wm/frame-behind-selected-frame-p (frame)
+  "True if FRAME is another frame that overlaps the selected frame. The selected frame is in front,
+   so FRAME is at least partly hidden behind it."
+  (and (not (eq frame (selected-frame)))
+       (pcase-let ((`(,left ,top ,right ,bottom) (frame-edges frame 'outer-edges))
+                   (`(,sel-left ,sel-top ,sel-right ,sel-bottom)
+                    (frame-edges (selected-frame) 'outer-edges)))
+         (and (< left sel-right) (< sel-left right)
+              (< top sel-bottom) (< sel-top bottom)))))
+
 (defun wm/get-visible-windows ()
-  "The list of visible windows across all frames."
+  "The list of visible windows across all frames. This skips frames hidden behind the selected
+   frame, such as a second frame stacked at the same position."
   (->> (visible-frame-list)
+       (-remove 'wm/frame-behind-selected-frame-p)
        (--mapcat (window-list it))))
+
+(defun wm/visible-window-showing (buffer)
+  "Returns a window showing BUFFER that the user can see, or nil. It looks in other frames only if
+   `show-ephemeral-buffer-in-other-frames' is set."
+  (let ((buffer (get-buffer buffer)))
+    (if show-ephemeral-buffer-in-other-frames
+        (--first (eq (window-buffer it) buffer) (wm/get-visible-windows))
+      (get-buffer-window buffer))))
 
 (defun wm/get-ephemeral-windows ()
   "Returns a list of windows which are showing ephemeral buffers. Searches all visible frames."
@@ -108,7 +128,7 @@
   ;; NOTE(philc): Be careful about invoking `print` statements in this function when debugging it.
   ;; For some reason it interferes with Emacs' window switching behavior.
   (let* ((original-window (selected-window))
-         (window-showing-buffer (get-buffer-window buffer show-ephemeral-buffer-in-other-frames))
+         (window-showing-buffer (wm/visible-window-showing buffer))
          (ephemeral-window (cl-first (wm/get-ephemeral-windows)))
          (rightmost-window (wm/farthest-window-in-direction 'right))
          (rightmost-frame (window-frame rightmost-window))
@@ -138,7 +158,7 @@
    direction, and creates a new column / window if there aren't enough columns yet. Note that this
    won't traverse frames, intentionally so."
   (let* ((original-window (selected-window))
-         (window-showing-buffer (get-buffer-window buffer show-ephemeral-buffer-in-other-frames))
+         (window-showing-buffer (wm/visible-window-showing buffer))
          (next-window (window-in-direction direction original-window))
          (should-create-new-window (and (not window-showing-buffer)
                                         (not next-window)
