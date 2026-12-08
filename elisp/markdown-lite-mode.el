@@ -1567,12 +1567,14 @@ If we are at the first line, then consider the previous line to be blank."
 ;; each line, which searches back for a list item. That makes scrolling slow in a long file.
 (defun mlm/markdown-wrap-prefix ()
   "The font-lock properties which align a line's wrapped text under the start of its text. The match
-   data must be for `mlm/markdown-regex-line-lead'."
+   data must be for `mlm/markdown-regex-line-lead'. The width is in widths of the text's font. A
+   plain number would be in widths of the frame's font, which are narrower when the buffer's text is
+   scaled up with `text-scale-mode'."
   (let ((width (save-excursion
                  (goto-char (match-end 1))
                  (current-column))))
     (when (> width 0)
-      `(face nil wrap-prefix (space :width ,width)))))
+      `(face nil wrap-prefix (space :width (,width . width))))))
 
 (defun mlm/markdown-match-code (last)
   "Match inline code from the point to LAST."

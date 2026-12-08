@@ -841,7 +841,8 @@
     (should (equal (cl-loop until (eobp)
                             collect (get-text-property (point) 'wrap-prefix)
                             do (forward-line 1))
-                   '(nil (space :width 6) (space :width 6) (space :width 4) (space :width 4))))))
+                   '(nil (space :width (6 . width)) (space :width (6 . width))
+                         (space :width (4 . width)) (space :width (4 . width)))))))
 
 (ert-deftest markdown-lite-mode-test/list-item-continuation-line-refontified-alone ()
   "A continuation line is highlighted when it's refontified without its marker line, e.g. after
