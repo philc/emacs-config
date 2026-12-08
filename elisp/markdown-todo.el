@@ -29,8 +29,10 @@
 
 (defun mtodo/match-status-prefix (last)
   "Matches the next list item from point to LAST which has a \"*\" marker and a status marker, but
-   no archive date. Group 1 is the \"*\" and the whitespace after it, and group 2 the whitespace
-   after the status marker, which is empty if the item has no text."
+   no archive date. Group 1 is the \"*\" and the whitespace after it, and group 2 the first
+   whitespace character after the status marker, which is empty if the item has no text. Any
+   further whitespace is left out of group 2, so that it stays visible: after \"cw\" on an item's
+   first word, the space before its second word would otherwise be drawn into the aligned space."
   (let (found)
     (while (and (not found) (re-search-forward mlm/todo-prefix-regexp last t))
       (when (and (match-beginning 5)
@@ -39,7 +41,7 @@
         (setq found t)
         (set-match-data (list (match-beginning 0) (match-end 0)
                               (match-beginning 2) (match-beginning 5)
-                              (match-end 5) (match-end 0)))))
+                              (match-end 5) (min (1+ (match-end 5)) (match-end 0))))))
     found))
 
 (defun mtodo/status-marker-space ()
