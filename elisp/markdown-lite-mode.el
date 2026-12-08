@@ -1558,7 +1558,9 @@ If we are at the first line, then consider the previous line to be blank."
          '((0 (mlm/markdown-list-face mlm/markdown-list-item-faces))
            (2 (mlm/markdown-list-face mlm/markdown-list-marker-faces) t)))
    (cons 'mlm/markdown-match-list-item-continuation '((0 mlm/markdown-list-item-continuation-face)))
-   (cons 'mlm/markdown-match-code '((0 'mlm-inline-code)))
+   ;; Prepend, so inline code stands out in list items and headings, which already have a face,
+   ;; and keeps a heading's height.
+   (cons 'mlm/markdown-match-code '((0 'mlm-inline-code prepend)))
    (cons mlm/markdown-regex-image-url '((1 'mlm-url)))
    (cons mlm/markdown-regex-line-lead '((0 (mlm/markdown-wrap-prefix)))))
   "Syntax highlighting for Markdown files.")
@@ -1577,15 +1579,25 @@ If we are at the first line, then consider the previous line to be blank."
       `(face nil wrap-prefix (space :width (,width . width))))))
 
 (defun mlm/markdown-match-code (last)
-  "Match inline code from the point to LAST."
+  "Match inline code from the point to LAST. Skips backticks in code blocks, which are highlighted
+   with `mlm-pre' already."
   (unless (bobp)
     (backward-char 1))
-  (cond ((re-search-forward mlm/markdown-regex-code last t)
-         (set-match-data (list (match-beginning 2) (match-end 2)
-                               (match-beginning 4) (match-end 4)))
-         (goto-char (match-end 0))
-         t)
-        (t (forward-char 2) nil)))
+  (let (found)
+    (while (and (not found) (re-search-forward mlm/markdown-regex-code last t))
+      (let ((code-start (match-beginning 2)))
+        (if (eq (get-text-property code-start 'face) 'mlm-pre)
+            ;; Resume at the end of the line, so that the next match can't start at a backtick of
+            ;; the block's closing fence, and pair it with one after the block.
+            (progn (goto-char code-start)
+                   (end-of-line))
+          (goto-char (match-end 0))
+          (set-match-data (list code-start (match-end 2)
+                                (match-beginning 4) (match-end 4)))
+          (setq found t))))
+    (unless found
+      (goto-char last))
+    found))
 
 ;; A list item's text can continue onto the lines after its marker line, e.g. when it's wrapped.
 ;; These continuation lines are highlighted with the item's face. A continuation line is in the run

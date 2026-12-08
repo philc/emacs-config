@@ -893,6 +893,24 @@
   (mlm-test/with-fontified-buffer "```x``` is inline\ntext\n"
     (should (equal (cdr (nth 1 (mlm-test/line-faces))) nil))))
 
+(ert-deftest markdown-lite-mode-test/inline-code-in-list-item-and-heading ()
+  "Inline code stands out from the face of the list item or heading it's in."
+  (mlm-test/with-fontified-buffer "* run `ls`\n# The `ls` command\n"
+    (goto-char (point-min))
+    (search-forward "ls")
+    (should (equal (get-text-property (point) 'face) '(mlm-inline-code mlm-list-item-1)))
+    (search-forward "ls")
+    (should (equal (get-text-property (point) 'face) '(mlm-inline-code mlm-header-1)))))
+
+(ert-deftest markdown-lite-mode-test/inline-code-not-in-fenced-code-block ()
+  "Backticks in a fenced code block don't add the inline code face."
+  (mlm-test/with-fontified-buffer "```\necho `ls`\n```\ntext `x`\n"
+    (goto-char (point-min))
+    (search-forward "ls")
+    (should (eq (get-text-property (point) 'face) 'mlm-pre))
+    (search-forward "`x")
+    (should (equal (get-text-property (point) 'face) '(mlm-inline-code)))))
+
 (ert-deftest markdown-lite-mode-test/fenced-code-block-refontified-alone ()
   "A line in the middle of a block is highlighted when it's refontified without the rest of the
    block, e.g. when it's at the start of a jit-lock chunk."
