@@ -691,6 +691,24 @@ it runs git several times.")
     (should (equal (dr-test/line) "later"))
     (should-not (string-match-p "later\n── You" (dr-test/text)))))
 
+(ert-deftest dr-test/link-to-line ()
+  (dr-test/with-repo
+    (dr-test/show "HEAD")
+    (dr-test/goto "^\\+TWO")
+    (dr-test/keys "o note <escape>")
+    (let ((sha (magit-rev-parse "--short" "HEAD")))
+      ;; Line 2 of b.txt is in the diff; line 9 of a.txt isn't, so the nearest shown line is used.
+      (dr-test/claude-replies (format "See %s:b.txt:2 and %s:a.txt:9." sha sha))
+      (magit-refresh)
+      (dolist (case '(("b.txt:2" . "+BETA") ("a.txt:9" . "+six")))
+        (dr-test/goto "^See")
+        (search-forward (car case))
+        (backward-char)
+        (should (equal (get-text-property (point) 'dr-rev) sha))
+        (dr-test/keys "RET")
+        (with-selected-window (next-window)
+          (should (equal (dr-test/line) (cdr case))))))))
+
 (ert-deftest dr-test/fill-comment ()
   (dr-test/with-repo
     (dr-test/show "HEAD")

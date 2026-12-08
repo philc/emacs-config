@@ -58,7 +58,8 @@
 ;; as in a thread on a GitHub PR.
 ;; - A thread shows below its comment. Claude's replies are read-only, and commit hashes in them are
 ;;   links (RET), e.g. to the fixup commit which addressed the comment. A link opens in another
-;;   window, keeping the focus on the thread, like `o' on a commit in the log.
+;;   window, keeping the focus on the thread, like `o' on a commit in the log. A hash followed by
+;;   :FILE:LINE, e.g. a1b2c3d:src/foo.el:42, also moves that window to the line, for a large commit.
 ;; - `o' anywhere on a thread starts a reply at its end. Replying reopens a resolved thread.
 ;; - Claude marks a thread resolved when there's nothing left for me to answer, and R on a thread
 ;;   resolves or reopens it. A resolved thread is marked with a checkmark, and stays unfolded, since
@@ -456,15 +457,21 @@ over evil's keymaps.")
            (append props (dr--file-props)))))
 
 (defun dr--linkify (text)
-  "TEXT with the commit hashes in it made into links."
+  "TEXT with the commit hashes in it made into links. A hash can be followed by :FILE:LINE, e.g.
+a1b2c3d:src/foo.el:42, to link to that line of the commit's new side."
   (let ((case-fold-search nil)
         (start 0))
-    (while (string-match "\\b[0-9a-f]\\{7,40\\}\\b" text start)
-      (let ((rev (match-string 0 text))
+    (while (string-match "\\b\\([0-9a-f]\\{7,40\\}\\)\\(?::\\([^ \t\n:]+\\):\\([0-9]+\\)\\)?\\b"
+                         text start)
+      (let ((rev (match-string 1 text))
+            (file (match-string 2 text))
+            (line (match-string 3 text))
             (beg (match-beginning 0)))
         (setq start (match-end 0))
         (when (magit-commit-p rev)
           (add-text-properties beg start (list 'dr-rev rev
+                                               'dr-file file
+                                               'dr-line (and line (string-to-number line))
                                                'font-lock-face '(dr/link dr/reply)
                                                'dr-face '(dr/link dr/reply))
                                text))))
@@ -1089,10 +1096,36 @@ sections."
 (defun dr/show-commit ()
   "Show the commit whose hash is at point, in a reply, in another window, keeping the focus here.
 From a revision buffer, the commit gets a revision buffer of its own, rather than replacing the
-commit this one shows."
+commit this one shows. When the link names a file and line, that window's point goes to it."
   (interactive)
-  (dr--show-commit-elsewhere (get-text-property (point) 'dr-rev)
-                             (not (derived-mode-p 'dr/review-mode))))
+  (let ((file (get-text-property (point) 'dr-file))
+        (line (get-text-property (point) 'dr-line))
+        (buffer (dr--show-commit-elsewhere (get-text-property (point) 'dr-rev)
+                                           (not (derived-mode-p 'dr/review-mode)))))
+    (when file
+      (with-current-buffer buffer
+        (when-let* ((pos (dr--new-line-pos file line)))
+          (goto-char pos)
+          (dolist (window (get-buffer-window-list buffer nil t))
+            (set-window-point window pos)))))))
+
+(defun dr--new-line-pos (file line)
+  "The position of LINE of FILE's new side in this revision buffer: of the shown line nearest to
+it, if the diff doesn't show that one, or of FILE's heading if it has no hunks. Nil if the commit
+doesn't change FILE."
+  (when-let* ((section (dr--file-section file)))
+    (let* ((lines (seq-filter (lambda (l) (equal (plist-get l :side) "new"))
+                              (dr--file-lines section)))
+           (distance (lambda (l) (abs (- (plist-get l :line) line))))
+           (nearest (seq-reduce (lambda (best l)
+                                  (if (or (null best)
+                                          (< (funcall distance l) (funcall distance best)))
+                                      l
+                                    best))
+                                lines nil)))
+      (if nearest
+          (plist-get nearest :bol)
+        (oref section start)))))
 
 (defun dr--show-commit-elsewhere (rev dedicated)
   "Show commit REV in another window, keeping the focus here, and return its buffer. With
