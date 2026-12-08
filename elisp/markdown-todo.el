@@ -191,6 +191,10 @@ show each section's items, with their children hidden."
           (mtodo/append-to-section heading text)))
       (save-buffer))
     (delete-region beg end)
+    ;; Point is now at the start of the next line, on the hidden "*" of an item with a status
+    ;; marker. After the command, Emacs would move point out of the hidden text, back to the end of
+    ;; the previous line, since point moved backward.
+    (setq disable-point-adjustment t)
     (message "Archived to %s" heading)))
 
 (defun mtodo/section-headings ()
