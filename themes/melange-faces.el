@@ -114,7 +114,7 @@ different from the code editor's at a glance."
      `(mlm-list-marker-5 ((t (:foreground ,.blue-bright))))
      `(mlm-list-marker-6 ((t (:foreground ,.blue-bright))))
      ;; A done todo list item recedes.
-     `(mlm-todo-done ((t (:foreground ,.comment))))
+     `(mlm-todo-done ((t (:foreground ,(or .done .comment)))))
      `(mlm-todo-waiting ((t (:foreground ,.blue))))
 
      ;; Diffs, in Magit and diff-mode. Lines get a faint background so that syntax colors stay

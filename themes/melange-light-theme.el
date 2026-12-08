@@ -31,6 +31,8 @@
    (ui . "#a98a78") ; Borders, line numbers, and other UI that should recede.
    (comment . "#7d6658")
    (fg . "#54433a")
+   ;; Done todo items, which fade toward bg, so the open item after them stands out.
+   (done . "#95847a")
    ;; Buffer names in the header line. It's a burnt orange, dark enough to read on the header's
    ;; gray.
    (title . "#944500")
