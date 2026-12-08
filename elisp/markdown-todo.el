@@ -231,7 +231,10 @@ show each section's items, with their children hidden."
     ;; A heading on the buffer's last line, without a newline.
     (unless (bolp)
       (insert "\n\n"))
-    (insert "* " item "\n")
+    (let ((start (point)))
+      (insert "* " item "\n")
+      ;; Wrap a long item at `fill-column', as typing it would.
+      (fill-region start (point)))
     ;; In an empty section, keep a blank line before the next one.
     (when (looking-at "# ")
       (insert "\n"))

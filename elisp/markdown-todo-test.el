@@ -37,6 +37,12 @@
                  "|# A\n\n* new\n\n# B\n"))
   (should (equal (mtodo-test/at-marker "|# A" (lambda () (mtodo/capture "A" "new")))
                  "|# A\n\n* new\n"))
+  ;; A long item wraps at fill-column.
+  (should (equal (mtodo-test/at-marker "|# A\n\n* a1\n"
+                                       (lambda ()
+                                         (setq-local fill-column 15)
+                                         (mtodo/capture "A" "one two three four")))
+                 "|# A\n\n* one two three\n  four\n* a1\n"))
   (should-error (mtodo-test/at-marker "|# A\n" (lambda () (mtodo/capture "B" "new")))
                 :type 'user-error))
 
