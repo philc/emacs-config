@@ -1551,7 +1551,8 @@ If we are at the first line, then consider the previous line to be blank."
    something else happens."
   :group 'mlm-faces)
 
-(defvar mlm/markdown-mode-font-lock-keywords-basic
+;; A defconst, so that reloading this file picks up changes to the regexps it's made from.
+(defconst mlm/markdown-mode-font-lock-keywords-basic
   (list
    (cons 'mlm/markdown-match-pre-blocks '((0 'mlm-pre)))
    (cons 'mlm/markdown-match-fenced-code-blocks '((0 'mlm-pre)))
