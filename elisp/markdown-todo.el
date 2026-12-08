@@ -8,6 +8,8 @@
 ;;   Gmail's key for archiving
 ;; - capturing a new item into a section without leaving the current one
 ;; - quieter colors: top-level items are plain, since in a todo list they're tasks, not sections
+;; - an item with a status marker is drawn without its "*", so its marker takes the "*"'s place, and
+;;   its text lines up with that of open items
 
 (require 'cl-lib)
 (require 'face-remap)
@@ -25,12 +27,59 @@
   (interactive)
   (find-file mtodo/file))
 
+(defun mtodo/match-status-prefix (last)
+  "Matches the next list item from point to LAST which has a \"*\" marker and a status marker, but
+   no archive date. Group 1 is the \"*\" and the whitespace after it, and group 2 the whitespace
+   after the status marker, which is empty if the item has no text."
+  (let (found)
+    (while (and (not found) (re-search-forward mlm/todo-prefix-regexp last t))
+      (when (and (match-beginning 5)
+                 (not (match-beginning 4))
+                 (equal (match-string 2) "*"))
+        (setq found t)
+        (set-match-data (list (match-beginning 0) (match-end 0)
+                              (match-beginning 2) (match-beginning 5)
+                              (match-end 5) (match-end 0)))))
+    found))
+
+(defun mtodo/status-marker-space ()
+  "The font-lock properties which draw the whitespace after an item's status marker so that the
+   item's text starts 2 columns after the indentation, where an open item's text starts. The status
+   markers come from a fallback font, whose glyphs may not be as wide as a \"*\". The match data
+   must be for `mtodo/match-status-prefix'.
+
+   The column is in widths of the text's font. A plain number would be in widths of the frame's
+   font, which are narrower when the buffer's text is scaled up with `text-scale-mode'."
+  (let ((text-column (save-excursion
+                       (goto-char (match-beginning 1))
+                       (+ (current-column) 2))))
+    `(face nil display (space :align-to (,text-column . width)))))
+
 (defconst mtodo/font-lock-keywords
   `((,mlm/todo-prefix-regexp
      ;; Draw the in progress and waiting markers in the color of the item's "*", so the item's text
      ;; stands out from them. A done item's "✓" keeps the done item's face.
      (5 (unless (equal (match-string 5) "✓") (get-text-property (match-beginning 2) 'face))
-        prepend t))))
+        prepend t))
+    ;; Hide the "*" of an item with a status marker. The wrapped lines of its text still line up
+    ;; under its text: `mlm/markdown-wrap-prefix' indents them by the width of the indentation and
+    ;; the "* ", which is the width of the status marker and the space drawn after it.
+    (mtodo/match-status-prefix
+     (1 '(face nil display ""))
+     (2 (mtodo/status-marker-space) nil t))))
+
+(defun mtodo/font-lock-add ()
+  "Adds `mtodo/font-lock-keywords' to the current buffer's font-lock. yak-mode, in yakstack, calls
+   this too."
+  (font-lock-add-keywords nil mtodo/font-lock-keywords 'append)
+  (setq-local font-lock-extra-managed-props (cl-adjoin 'display font-lock-extra-managed-props)))
+
+(defun mtodo/font-lock-remove ()
+  "Removes what `mtodo/font-lock-add' added, and the display properties its keywords drew."
+  (font-lock-remove-keywords nil mtodo/font-lock-keywords)
+  ;; Clear the display properties while font-lock still manages them.
+  (font-lock-unfontify-buffer)
+  (setq-local font-lock-extra-managed-props (remq 'display font-lock-extra-managed-props)))
 
 (defvar-local mtodo/face-remaps nil
   "The cookies of the face remappings which `markdown-todo-mode' made in this buffer.")
@@ -40,11 +89,11 @@
   :keymap (make-sparse-keymap)
   (if markdown-todo-mode
       (progn
-        (font-lock-add-keywords nil mtodo/font-lock-keywords 'append)
+        (mtodo/font-lock-add)
         (setq mtodo/face-remaps
               (list (face-remap-add-relative 'mlm-list-item-1 'mlm-list-item-2)
                     (face-remap-add-relative 'mlm-list-marker-1 'mlm-list-marker-2))))
-    (font-lock-remove-keywords nil mtodo/font-lock-keywords)
+    (mtodo/font-lock-remove)
     (mapc #'face-remap-remove-relative mtodo/face-remaps)
     (setq mtodo/face-remaps nil))
   (font-lock-flush)

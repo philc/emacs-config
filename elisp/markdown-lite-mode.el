@@ -976,8 +976,11 @@ If the point is not in a list item, do nothing."
       (when marker
         (insert marker " ")))
     ;; Font-lock refontifies only the edited line, but the item's continuation lines take their face
-    ;; from it too.
+    ;; from it too. Fontify the item now, rather than during the next redisplay: markdown-todo-mode
+    ;; hides the "*" of an item with a status marker, and when redisplay's fontifying removed the
+    ;; hiding, redisplay didn't redraw the line, which kept showing the "*" without its space.
     (font-lock-flush (cl-first bounds) (cl-second bounds))
+    (font-lock-ensure (cl-first bounds) (cl-second bounds))
     (goto-char pos)
     (set-marker pos nil)))
 

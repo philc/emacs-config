@@ -104,3 +104,45 @@
                 (get-text-property (match-beginning 0) 'face)))
       (should (eq (face-of "✓") 'mlm-todo-done))
       (should (equal (face-of "‖") (list (face-of "* ‖") (face-of "b")))))))
+
+(defun mtodo-test/displayed (text)
+  "Fontifies TEXT in a `markdown-todo-mode' buffer, and returns each of its lines as it's drawn: the
+   text with a display property of \"\" is left out, and the alignment of a stretch of space is
+   shown as \"<N>\"."
+  (with-temp-buffer
+    (insert text)
+    (markdown-lite-mode)
+    (markdown-todo-mode 1)
+    (font-lock-ensure)
+    (let ((result "")
+          (pos (point-min)))
+      (while (< pos (point-max))
+        (let ((display (get-text-property pos 'display))
+              (next (next-single-property-change pos 'display nil (point-max))))
+          (setq result
+                (concat result
+                        (pcase display
+                          ('nil (buffer-substring-no-properties pos next))
+                          ("" "")
+                          (`(space :align-to (,column . width)) (format "<%d>" column)))))
+          (setq pos next)))
+      result)))
+
+(ert-deftest mtodo-test/status-hides-bullet ()
+  (should (equal (mtodo-test/displayed "* a\n* ✓ b\n  * → c\n* ‖\n")
+                 "* a\n✓<2>b\n  →<4>c\n‖\n"))
+  ;; An archived item keeps its "*", as does an item with another list marker.
+  (should (equal (mtodo-test/displayed "* 2026-11-25 ✓ a\n- ✓ b\n")
+                 "* 2026-11-25 ✓ a\n- ✓ b\n")))
+
+(ert-deftest mtodo-test/status-display-follows-edits ()
+  (with-temp-buffer
+    (insert "* ✓ a\n")
+    (markdown-lite-mode)
+    (markdown-todo-mode 1)
+    (font-lock-ensure)
+    (goto-char (point-max))
+    (forward-line -1)
+    (mlm/todo-set-status nil)
+    (font-lock-ensure)
+    (should-not (text-property-not-all (point-min) (point-max) 'display nil))))
