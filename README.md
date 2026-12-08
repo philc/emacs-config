@@ -83,6 +83,7 @@ Formatting needs [dprint](https://dprint.dev/install/).
 * Format and lint everything, applying automatic fixes: `make fix`. Run it after editing.
 * Check formatting and lint without changing files: `make check`.
 * Run the tests: `make test`.
+* Load the last commit's changes into the running Emacs instances: `make reload`.
 * Enable the git hooks in a new clone: `make hooks`. The pre-push hook runs `make check` before
   every push, and refuses to push if it fails.
 

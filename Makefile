@@ -3,7 +3,7 @@ ELISP_DIR := elisp
 # Elisp files to format and lint. Excludes third-party code (plugins/), and generated or data files
 # (custom.el, tempel-snippets.el).
 ELISP_FILES := init.el early-init.el packages.el themes/tangotango-theme.el \
-	scripts/package-load-path.el \
+	scripts/package-load-path.el scripts/reload.el \
 	scripts/bench/mlm-bench-measure.el \
 	$(wildcard $(ELISP_DIR)/*.el)
 
@@ -33,6 +33,12 @@ test-js: ## Run the JS tests in scripts/tests
 .PHONY: compile
 compile: ## Byte-compile elisp/ (Emacs runs this at startup and on save)
 	@EMACS=$(EMACS) scripts/compile-elisp.sh --install $(filter-out %-test.el,$(wildcard $(ELISP_DIR)/*.el))
+
+# Loads FILES (default: those changed by the last commit) into the running Emacs servers, after
+# compiling elisp/. RESET names stale defvars to reset, which it warns about. See scripts/reload.sh.
+.PHONY: reload
+reload: compile ## Load changed files into the running Emacs servers
+	@scripts/reload.sh $(FILES)
 
 # Benchmarks markdown-lite-mode at REV (default HEAD) against the working tree, on FILES, e.g.
 # make bench FILES='notes/a.md notes/b.md', or without FILES on generated files. See

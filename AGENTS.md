@@ -9,24 +9,22 @@ fixes. Fix any lint errors it reports.
 After committing a change to the config, reload it in the live Emacs, so it takes effect without a
 restart.
 
-* Reload it in both of the Emacs instances which run this config.
-  * The code editor runs the default server: `emacsclient -e`.
-  * Org.app runs a server named emacs-yak (see init.el): `emacsclient -s emacs-yak -e`.
-* For files in elisp/, run `make compile`, then load each changed file without its suffix:
-  `emacsclient -e '(load "/Users/phil/projects/emacs-config/elisp/foo")'`.
-  * `load-prefer-newer` then loads the fresh .elc.
-  * Loading the .el over a compiled .elc adds a second copy of every lambda the file puts on a hook
-    or advice.
-* For init.el, evaluate only the forms you changed.
+* Run `make reload`, which reloads the files changed by the last commit, or `make reload FILES='a
+  b'`.
+  * It compiles elisp/, then loads the changed files into both Emacs instances which run this
+    config: the code editor's default server, and Org.app's emacs-yak (see init.el).
+  * It re-runs the major mode in each file's buffers which use a mode a changed file defines, so
+    changed font-lock keywords take effect.
+  * scripts/reload.el explains what it does with each kind of file.
+* When it warns that a defvar is stale, its value was computed from code the change altered.
+  * If the variable holds no state, rerun with `RESET=name` to reset it.
+  * If it holds state, say so, since the change may need a restart.
+  * Prefer `defconst` for values derived from code, such as font-lock keywords, so that reloading
+    refreshes them.
+* For init.el, evaluate only the forms you changed, in both instances.
   * Reloading the whole file reruns its package setup and modes, and its `setq`s undo settings
     changed by hand during the session.
-* When a change alters a mode's font-lock keywords, re-run the major mode in each buffer which uses
-  them, e.g. `(markdown-lite-mode)`.
-  * Turning a minor mode off and on doesn't clear the old keywords.
-    * `font-lock-remove-keywords` removes only the keywords' new value, leaving the old ones in the
-      buffer.
-* Say when a change needs a restart instead, such as a changed `defvar` default, early-init.el, or
-  package versions.
+* Say when a change needs a restart instead, such as early-init.el, or package versions.
 
 # Emacs experiments
 
