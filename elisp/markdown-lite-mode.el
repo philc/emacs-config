@@ -566,11 +566,11 @@
 (defconst mlm/markdown-regex-list-item
   (concat "^\\(\\(?:  \\|\t\\)*\\)\\(\\*\\) [ \t]*"
           "\\(?:" mlm/todo-date-regexp "[ \t]+\\)?"
-          "\\(?:\\(✓\\)\\(?:[ \t]\\|$\\)\\)?"
+          "\\(?:\\([✓‖]\\)\\(?:[ \t]\\|$\\)\\)?"
           ".*$")
   "Regular expression matching the marker line of a highlighted list item: one with a \"*\" marker,
    and an indentation of whole levels (two spaces or a tab each). Group 1 is the indentation, group
-   2 the marker, and group 3 the \"✓\" of a done todo item.")
+   2 the marker, and group 3 the status marker of a done or waiting todo item, \"✓\" or \"‖\".")
 
 (defconst mlm/markdown-regex-line-lead
   "^\\([ \t>]*\\(?:\\(?:[0-9]+\\.\\|[*+-]\\)[ \t]+\\)?\\)[^ \t\n].*"
@@ -603,11 +603,13 @@
 
 (defun mlm/markdown-list-face (faces)
   "The face in FACES (see `mlm/markdown-list-item-faces') for the level of the list item whose
-   marker line `mlm/markdown-regex-list-item' just matched, or `mlm-todo-done' if it's done."
-  (if (match-beginning 3)
-      'mlm-todo-done
-    (let ((indentation (match-string 1)))
-      (aref faces (min 5 (+ (cl-count ?\t indentation) (/ (cl-count ?\s indentation) 2)))))))
+   marker line `mlm/markdown-regex-list-item' just matched, or `mlm-todo-done' or `mlm-todo-waiting'
+   if it's done or waiting."
+  (pcase (match-string 3)
+    ("✓" 'mlm-todo-done)
+    ("‖" 'mlm-todo-waiting)
+    (_ (let ((indentation (match-string 1)))
+         (aref faces (min 5 (+ (cl-count ?\t indentation) (/ (cl-count ?\s indentation) 2))))))))
 
 (defconst mlm/markdown-regex-code
   "\\(\\`\\|[^\\]\\)\\(\\(`+\\)\\(\\(.\\|\n[^\n]\\)*?[^`]\\)\\3\\)\\([^`]\\|\\'\\)"
@@ -1540,6 +1542,13 @@ If we are at the first line, then consider the previous line to be blank."
   '((t (:inherit shadow)))
   "For a done todo list item, one whose status marker is \"✓\": its marker line and continuation
    lines."
+  :group 'mlm-faces)
+
+(defface mlm-todo-waiting
+  '((t (:inherit shadow)))
+  "For a waiting todo list item, one whose status marker is \"‖\": its marker line and continuation
+   lines. It's less prominent than an open item's text, since the item isn't actionable until
+   something else happens."
   :group 'mlm-faces)
 
 (defvar mlm/markdown-mode-font-lock-keywords-basic

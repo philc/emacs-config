@@ -1022,3 +1022,14 @@
                      ("  * c" . mlm-list-item-2))))
     (goto-char (point-min))
     (should (eq (get-text-property (point) 'face) 'mlm-todo-done))))
+
+(ert-deftest markdown-lite-mode-test/waiting-item-face ()
+  "A waiting item's marker line and continuation lines get the waiting face. An in progress item
+   keeps its level's face."
+  (mlm-test/with-fontified-buffer (concat "* ‖ a\n"
+                                          "  more\n"
+                                          "* → b\n")
+    (should (equal (mlm-test/line-faces)
+                   '(("* ‖ a" . mlm-todo-waiting)
+                     ("  more" . mlm-todo-waiting)
+                     ("* → b" . mlm-list-item-1))))))
