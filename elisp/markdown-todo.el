@@ -60,6 +60,14 @@
      ;; Draw the in progress and waiting markers in the color of the item's "*", so the item's text
      ;; stands out from them. A done item's "✓" keeps the done item's face.
      (5 (unless (equal (match-string 5) "✓") (get-text-property (match-beginning 2) 'face))
+        prepend t)
+     ;; Draw the waiting marker "‖" as a clock face, which reads as waiting, where two bars don't
+     ;; read as a list marker. The file keeps "‖", so that other tools which read it, such as
+     ;; yakstack, needn't change. init.el picks the clock face's font. Its clock face sits lower
+     ;; than "*" and "✓", so it's raised to center it on them. Drawing it any larger would make the
+     ;; item's line a pixel taller than others at some text scales.
+     (5 (when (equal (match-string 5) "‖")
+          `(face nil display ,(propertize "◷" 'display '(raise 0.06))))
         prepend t))
     ;; Hide the "*" of an item with a status marker. The wrapped lines of its text still line up
     ;; under its text: `mlm/markdown-wrap-prefix' indents them by the width of the indentation and

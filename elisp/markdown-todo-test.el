@@ -107,7 +107,7 @@
 
 (defun mtodo-test/displayed (text)
   "Fontifies TEXT in a `markdown-todo-mode' buffer, and returns each of its lines as it's drawn: the
-   text with a display property of \"\" is left out, and the alignment of a stretch of space is
+   text with a display string is drawn as that string, and the alignment of a stretch of space is
    shown as \"<N>\"."
   (with-temp-buffer
     (insert text)
@@ -123,14 +123,14 @@
                 (concat result
                         (pcase display
                           ('nil (buffer-substring-no-properties pos next))
-                          ("" "")
+                          ((pred stringp) display)
                           (`(space :align-to (,column . width)) (format "<%d>" column)))))
           (setq pos next)))
       result)))
 
 (ert-deftest mtodo-test/status-hides-bullet ()
-  (should (equal (mtodo-test/displayed "* a\n* ✓ b\n  * → c\n* ‖\n")
-                 "* a\n✓<2>b\n  →<4>c\n‖\n"))
+  (should (equal (mtodo-test/displayed "* a\n* ✓ b\n  * → c\n* ‖ d\n")
+                 "* a\n✓<2>b\n  →<4>c\n◷<2>d\n"))
   ;; An archived item keeps its "*", as does an item with another list marker.
   (should (equal (mtodo-test/displayed "* 2026-11-25 ✓ a\n- ✓ b\n")
                  "* 2026-11-25 ✓ a\n- ✓ b\n")))

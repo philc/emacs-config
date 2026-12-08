@@ -554,6 +554,9 @@
 ;; quotes, dashes, math), turning it off changed the font of only "✓".
 (setq use-default-font-for-symbols nil)
 (set-fontset-font t ?✓ "Menlo")
+;; markdown-todo draws a waiting item's "‖" as the clock face "◷", which Source Code Pro lacks.
+;; Menlo's is a column wide, and sits at the height of Source Code Pro's "→".
+(set-fontset-font t ?◷ "Menlo")
 
 ;; Add a little space between lines, to see whether it eases eye strain. At 0.15 of the 18px line
 ;; height, Emacs adds 2px per line, which costs 8 of 75 lines in a full-height window.
