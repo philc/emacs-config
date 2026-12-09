@@ -105,6 +105,36 @@
 (advice-add 'magit-log-margin-width :filter-return #'1+)
 (advice-add 'magit-make-margin-overlay :filter-args #'magit-config--pad-margin-string)
 
+;; In the log of a branch other than main, draw a line above the newest commit the branch shares
+;; with main, so the branch's own commits stand out, e.g. when choosing where to rebase. Once main
+;; moves on, no ref label points at that commit any more.
+(defvar-local magit-config--merge-base-overlay nil
+  "The overlay which marks where the logged branch meets the main branch.")
+
+(defun magit-config--mark-merge-base ()
+  "In a log of one revision other than the main branch, mark its merge base with the main branch."
+  (when magit-config--merge-base-overlay
+    (delete-overlay magit-config--merge-base-overlay)
+    (setq magit-config--merge-base-overlay nil))
+  (when-let* (((eq major-mode 'magit-log-mode))
+              ((length= magit-buffer-log-revisions 1))
+              (rev (car magit-buffer-log-revisions))
+              (main (magit-main-branch))
+              ((not (equal rev main)))
+              (base (magit-git-string "merge-base" rev main))
+              ;; A branch with no commits of its own has its tip as the base, which needs no mark.
+              ((not (equal base (magit-rev-parse rev))))
+              (section (seq-find (lambda (section)
+                                   (and (magit-section-match 'commit section)
+                                        (string-prefix-p (oref section value) base)))
+                                 (oref magit-root-section children))))
+    (let ((overlay (make-overlay (oref section start) (oref section start)))
+          (label (format "── branched from %s ──\n" main)))
+      (overlay-put overlay 'before-string (propertize label 'face 'magit-branch-local))
+      (setq magit-config--merge-base-overlay overlay))))
+
+(add-hook 'magit-refresh-buffer-hook #'magit-config--mark-merge-base)
+
 ;; Syntax-highlight each diff hunk when it's first displayed. See
 ;; `magit-diff-specify-hunk-foreground' above.
 ;;
