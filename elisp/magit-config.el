@@ -88,10 +88,14 @@
 
 ;; Narrow the log's author column from 18 characters to 12, so it cuts off fewer commit summaries.
 ;; Longer names are truncated with an ellipsis.
+;;
+;; Use setq, not setopt. These options' setter refreshes every open buffer of their mode, so
+;; reloading this file with `make reload' would run git in each log buffer. One whose repo is gone,
+;; such as a deleted worktree's, signals an error which stops the reload partway through the file.
 (let ((margin '(t age magit-log-margin-width t 12)))
-  (setopt magit-log-margin margin
-          magit-log-select-margin margin
-          magit-cherry-margin margin))
+  (setq magit-log-margin margin
+        magit-log-select-margin margin
+        magit-cherry-margin margin))
 
 ;; Leave a blank column at the start of the right margin, so that a long commit summary doesn't run
 ;; into the author's name. Every Magit margin's width comes from `magit-log-margin-width', so widen
