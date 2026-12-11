@@ -1127,16 +1127,26 @@ doesn't change FILE."
           (plist-get nearest :bol)
         (oref section start)))))
 
+(defun dr--use-other-window-in-frame (buffer alist)
+  "Like `display-buffer-use-some-window', but only use this frame's windows. When the frame has one
+window, that function takes one from another frame, which may be hidden behind this one."
+  (unless (one-window-p 'nomini)
+    (display-buffer-use-some-window buffer alist)))
+
+(defconst dr--display-elsewhere-action
+  '((display-buffer-reuse-window
+     dr--use-other-window-in-frame
+     display-buffer-pop-up-window)
+    (inhibit-same-window . t))
+  "A `display-buffer' action which shows a buffer in another window of this frame.")
+
 (defun dr--show-commit-elsewhere (rev dedicated)
   "Show commit REV in another window, keeping the focus here, and return its buffer. With
 DEDICATED, in a revision buffer of its own, rather than the repo's usual one. This picks the
 window itself, overriding `magit-display-buffer-function' and `display-buffer-alist', since my
 rules for revision buffers may use this window, e.g. when there's no window to its right."
   (let ((magit-display-buffer-noselect t)
-        (display-buffer-overriding-action '((display-buffer-reuse-window
-                                             display-buffer-use-some-window
-                                             display-buffer-pop-up-window)
-                                            (inhibit-same-window . t)))
+        (display-buffer-overriding-action dr--display-elsewhere-action)
         (magit-revision-use-dedicated-buffers dedicated))
     (magit-revision-setup-buffer rev (car (magit-show-commit--arguments)) nil)))
 
@@ -2275,10 +2285,7 @@ above it in the file as it is now. Call ADD-PLACE with where each comment goes."
   "Show the file which text COMMENT is on in another window, at the comment, keeping the focus
 here."
   (let* ((buffer (find-file-noselect (expand-file-name (alist-get 'file comment) (magit-toplevel))))
-         (window (let ((display-buffer-overriding-action '((display-buffer-reuse-window
-                                                            display-buffer-use-some-window
-                                                            display-buffer-pop-up-window)
-                                                           (inhibit-same-window . t))))
+         (window (let ((display-buffer-overriding-action dr--display-elsewhere-action))
                    (display-buffer buffer))))
     (with-current-buffer buffer
       (unless dr/file-mode
