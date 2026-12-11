@@ -27,6 +27,18 @@
   (should (equal (mtodo-test/at-marker "* ‖ a|\n" #'mtodo/cycle-status) "* a|\n"))
   (should (equal (mtodo-test/at-marker "* ✓ a|\n" #'mtodo/cycle-status) "* → a|\n")))
 
+(ert-deftest mtodo-test/toggle-done ()
+  "Marking a task done records the time, and changing its status again removes it."
+  (cl-letf (((symbol-function 'format-time-string) (lambda (&rest _) "2026-12-09 15:32")))
+    (should (equal (mtodo-test/at-marker "* |a\n" #'mtodo/toggle-done)
+                   "* 2026-12-09 15:32 ✓ |a\n"))
+    ;; A subtask has no time of its own.
+    (should (equal (mtodo-test/at-marker "* a\n  * |b\n" #'mtodo/toggle-done)
+                   "* a\n  * ✓ |b\n")))
+  (should (equal (mtodo-test/at-marker "* 2026-12-09 15:32 ✓ |a\n" #'mtodo/toggle-done) "* |a\n"))
+  (should (equal (mtodo-test/at-marker "* 2026-12-09 15:32 ✓ a|\n" #'mtodo/cycle-status)
+                 "* → a|\n")))
+
 (ert-deftest mtodo-test/capture ()
   "A captured item becomes its section's first item, and point stays on the same text."
   (should (equal (mtodo-test/at-marker "# A\n\n* |a1\n\n# B\n\n* b1\n"
@@ -94,6 +106,9 @@
                    "# B\n\n* DATE ✓ old\n\n# A\n\n* DATE a2\n  * a3\n"))
     (should (equal (cdr (mtodo-test/archive tasks nil))
                    "# A\n\n* DATE a2\n  * a3\n")))
+  ;; An item with a done time keeps it.
+  (should (equal (cdr (mtodo-test/archive "# A\n\n* 2026-12-09 15:32 ✓ |a1\n  * a2\n" nil))
+                 "# A\n\n* 2026-12-09 15:32 ✓ a1\n  * a2\n"))
   ;; The last item, without a newline, and an empty section.
   (should (equal (mtodo-test/archive "# A\n\n* ✓ |a1" "# A\n")
                  (cons "# A\n\n" "# A\n\n* DATE ✓ a1\n"))))
@@ -137,9 +152,10 @@
 (ert-deftest mtodo-test/status-hides-bullet ()
   (should (equal (mtodo-test/displayed "* a\n* ✓ b\n  * → c\n* ‖ d\n")
                  "* a\n✓<2>b\n  →<4>c\n◷<2>d\n"))
-  ;; An archived item keeps its "*", as does an item with another list marker.
-  (should (equal (mtodo-test/displayed "* 2026-11-25 ✓ a\n- ✓ b\n")
-                 "* 2026-11-25 ✓ a\n- ✓ b\n")))
+  ;; The done time is hidden too.
+  (should (equal (mtodo-test/displayed "* 2026-12-09 15:32 ✓ a\n") "✓<2>a\n"))
+  ;; An item with another list marker keeps its marker.
+  (should (equal (mtodo-test/displayed "- ✓ b\n") "- ✓ b\n")))
 
 (ert-deftest mtodo-test/status-display-follows-edits ()
   (with-temp-buffer

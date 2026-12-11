@@ -547,21 +547,24 @@
   "Regular expression for matching list items.")
 
 ;; In a todo list, a list item's status is a marker after its list marker: "* ✓ Done", "* ‖ Waiting",
-;; or "* → In progress". An open item has none. An archived item has the date it was archived before
-;; its marker: "* 2026-11-25 ✓ Done".
+;; or "* → In progress". An open item has none. markdown-todo.el puts the time an item was marked
+;; done before its marker, "* 2026-11-25 15:32 ✓ Done", or when archiving an item without one, the
+;; date.
 
 (defconst mlm/todo-markers '("✓" "‖" "→")
   "The status markers of todo list items: done, waiting, and in progress.")
 
-(defconst mlm/todo-date-regexp "[0-9]\\{4\\}-[0-9][0-9]-[0-9][0-9]"
-  "Matches the date before an archived todo item's status marker.")
+(defconst mlm/todo-date-regexp
+  "[0-9]\\{4\\}-[0-9][0-9]-[0-9][0-9]\\(?: [0-9][0-9]:[0-9][0-9]\\)?"
+  "Matches the date, and the time if it has one, before a todo item's status marker.")
 
 (defconst mlm/todo-prefix-regexp
   (concat mlm/markdown-regex-list
           "\\(?:\\(" mlm/todo-date-regexp "\\)[ \t]+\\)?"
           "\\(?:\\(" (regexp-opt mlm/todo-markers) "\\)\\(?:[ \t]+\\|$\\)\\)?")
   "Matches a list item's marker line, up to the start of its text. Groups 1 to 3 are those of
-   `mlm/markdown-regex-list'. Group 4 is the item's archive date, and group 5 its status marker.")
+   `mlm/markdown-regex-list'. Group 4 is the item's date, with any time, and group 5 its
+   status marker.")
 
 (defconst mlm/markdown-regex-list-item
   (concat "^\\(\\(?:  \\|\t\\)*\\)\\(\\*\\) [ \t]*"

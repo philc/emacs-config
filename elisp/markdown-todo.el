@@ -4,6 +4,7 @@
 ;; markdown-lite-mode, which marks items done with "t" in any Markdown file, it adds:
 ;;
 ;; - T, which cycles an item through the in progress and waiting status markers ("→" and "‖")
+;; - the time a top-level item was marked done with t, which is hidden here, and shows in the archive
 ;; - archiving an item to the todo list's archive file, under the same section heading, with ;e,
 ;;   Gmail's key for archiving
 ;; - capturing a new item into a section without leaving the current one
@@ -28,15 +29,15 @@
   (find-file mtodo/file))
 
 (defun mtodo/match-status-prefix (last)
-  "Matches the next list item from point to LAST which has a \"*\" marker and a status marker, but
-   no archive date. Group 1 is the \"*\" and the whitespace after it, and group 2 the first
-   whitespace character after the status marker, which is empty if the item has no text. Any
-   further whitespace is left out of group 2, so that it stays visible: after \"cw\" on an item's
-   first word, the space before its second word would otherwise be drawn into the aligned space."
+  "Matches the next list item from point to LAST which has a \"*\" marker and a status marker.
+   Group 1 is what comes before the status marker: the \"*\", the item's done time if it has one,
+   and the whitespace after each. Group 2 is the first whitespace character after the status
+   marker, which is empty if the item has no text. Any further whitespace is left out of group 2,
+   so that it stays visible: after \"cw\" on an item's first word, the space before its second word
+   would otherwise be drawn into the aligned space."
   (let (found)
     (while (and (not found) (re-search-forward mlm/todo-prefix-regexp last t))
       (when (and (match-beginning 5)
-                 (not (match-beginning 4))
                  (equal (match-string 2) "*"))
         (setq found t)
         (set-match-data (list (match-beginning 0) (match-end 0)
@@ -71,9 +72,10 @@
      (5 (when (equal (match-string 5) "‖")
           `(face nil display ,(propertize "◷" 'display '(raise 0.06))))
         prepend t))
-    ;; Hide the "*" of an item with a status marker. The wrapped lines of its text still line up
-    ;; under its text: `mlm/markdown-wrap-prefix' indents them by the width of the indentation and
-    ;; the "* ", which is the width of the status marker and the space drawn after it.
+    ;; Hide the "*" and done time of an item with a status marker. The wrapped lines of its text
+    ;; still line up under its text: `mlm/markdown-wrap-prefix' indents them by the width of the
+    ;; indentation and the "* ", which is the width of the status marker and the space drawn after
+    ;; it.
     (mtodo/match-status-prefix
      (1 '(face nil display ""))
      (2 (mtodo/status-marker-space) nil t))))
@@ -121,15 +123,49 @@ show each section's items, with their children hidden."
 
 (add-hook 'markdown-lite-mode-hook #'mtodo/maybe-enable)
 
+(defun mtodo/set-done-time (time)
+  "Sets the done time of the list item at point, which comes before its status marker, to TIME, or
+   removes it if TIME is nil. Point stays on the same character of the item's text."
+  ;; A marker which advances when text is inserted at it, so that point at the start of the item's
+  ;; text stays there.
+  (let ((pos (copy-marker (point) t)))
+    (goto-char (cl-first (mlm/list-item-bounds-or-error)))
+    (looking-at mlm/todo-prefix-regexp)
+    (goto-char (match-end 3))
+    (when (match-beginning 4)
+      (delete-region (point) (or (match-beginning 5) (match-end 0))))
+    (when time
+      (insert time " "))
+    (goto-char pos)
+    (set-marker pos nil)))
+
+(defun mtodo/top-level-item-p ()
+  "Whether the list item at point is a task, rather than one of a task's subtasks."
+  (save-excursion
+    (goto-char (cl-first (mlm/list-item-bounds-or-error)))
+    (= 0 (current-indentation))))
+
+(defun mtodo/set-status (marker)
+  "Sets the status marker of the list item at point, as `mlm/todo-set-status' does. Marking a
+   top-level item done also records the time, and changing its status again removes it."
+  (mtodo/set-done-time (when (and (equal marker "✓") (mtodo/top-level-item-p))
+                         (format-time-string "%Y-%m-%d %H:%M")))
+  (mlm/todo-set-status marker))
+
+(defun mtodo/toggle-done ()
+  "Marks the list item at point as done, or if it's done already, as open."
+  (interactive)
+  (mtodo/set-status (unless (equal (mlm/todo-status) "✓") "✓")))
+
 (defun mtodo/cycle-status ()
   "Cycles the status of the list item at point from open, to in progress, to waiting, and back to
    open. A done item becomes in progress."
   (interactive)
-  (mlm/todo-set-status (pcase (mlm/todo-status)
-                         ('nil "→")
-                         ("→" "‖")
-                         ("‖" nil)
-                         ("✓" "→"))))
+  (mtodo/set-status (pcase (mlm/todo-status)
+                      ('nil "→")
+                      ("→" "‖")
+                      ("‖" nil)
+                      ("✓" "→"))))
 
 (defun mtodo/section-regexp (heading)
   "Matches the line of the \"#\" section heading HEADING."
@@ -167,8 +203,8 @@ show each section's items, with their children hidden."
 
 (defun mtodo/archive ()
   "Moves the list item at point, with its children, to the end of the same section in the archive
-   file (see `mtodo/archive-file'), and saves the archive. The archived item starts with today's
-   date: \"* 2026-11-25 ✓ Trip: Hawaii\"."
+   file (see `mtodo/archive-file'), and saves the archive. The archived item starts with the time it
+   was marked done, or today's date if it has none: \"* 2026-11-25 15:32 ✓ Trip: Hawaii\"."
   (interactive)
   (let* ((heading (or (mtodo/current-section) (user-error "Not in a # section")))
          (range (mlm/a-list-item))
@@ -180,9 +216,10 @@ show each section's items, with their children hidden."
                  (insert (mtodo/dedent item indent))
                  (unless (bolp) (insert "\n"))
                  (goto-char (point-min))
-                 (looking-at mlm/markdown-regex-list)
-                 (goto-char (match-end 0))
-                 (insert (format-time-string "%Y-%m-%d") " ")
+                 (looking-at mlm/todo-prefix-regexp)
+                 (unless (match-beginning 4)
+                   (goto-char (match-end 3))
+                   (insert (format-time-string "%Y-%m-%d") " "))
                  (buffer-string))))
     (with-current-buffer (find-file-noselect (mtodo/archive-file))
       (save-excursion
@@ -243,6 +280,7 @@ show each section's items, with their children hidden."
     (message "Added")))
 
 (evil-define-key 'normal markdown-todo-mode-map
+  "t" 'mtodo/toggle-done
   "T" 'mtodo/cycle-status)
 
 (define-leader-keys 'markdown-todo-mode-map
