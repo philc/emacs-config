@@ -596,12 +596,12 @@ runs only once, on the final section."
    "d" (lambda () (interactive) (scroll-magit-revision-buffer 'View-scroll-half-page-forward))))
 
 (defun scroll-magit-revision-buffer (fn)
-  "If the magit-revision buffer is showing in the current frame, scroll it using fn."
-  (let* ((windows-in-visible-frames (-mapcat 'window-list (visible-frame-list)))
-         (window (-find (lambda (w)
-                          (eq (buffer-local-value 'major-mode (window-buffer w))
-                              'magit-revision-mode))
-                        windows-in-visible-frames)))
+  "If a magit-revision buffer is showing, scroll it using FN. This prefers one in the current frame
+   over one in another frame."
+  (let ((window (-find (lambda (w)
+                         (eq (buffer-local-value 'major-mode (window-buffer w))
+                             'magit-revision-mode))
+                       (wm/get-visible-windows))))
     (when window
       (with-selected-window window (funcall fn)))))
 
