@@ -900,7 +900,7 @@
   (view-echo-area-messages)
   (util/preserve-selected-window
    (lambda ()
-     (select-window (get-buffer-window "*Messages*" t))
+     (select-window (wm/visible-window-showing "*Messages*"))
      (goto-char (point-max)))))
 
 (defun elisp/erase-messages-buffer ()

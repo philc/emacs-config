@@ -455,10 +455,11 @@
       (raise-frame f))))
 
 (defun util/scroll-to-buffer-end (buffer)
-  (let ((w (get-buffer-window buffer t)))
-    (when w
-      (with-selected-window w
-        (View-scroll-to-buffer-end)))))
+  "Scrolls every window showing BUFFER to its end. Scrolling just one could pick a window in a frame
+   hidden behind the current one."
+  (dolist (w (get-buffer-window-list buffer nil t))
+    (with-selected-window w
+      (View-scroll-to-buffer-end))))
 
 (defun util/select-region (start end)
   (set-mark start)
